@@ -1,0 +1,41 @@
+========================================
+GAME INFORMATION
+========================================
+
+Title: {title}
+Store: {store}
+Store URL: {store_url}
+Game ID: {game_id}
+Developer: {developer}
+Developer Link: {dev_link}
+Developer Links: {dev_links}{publishers}
+Version: {version}
+Censored: {censored}
+Release Date: {release_date}
+Price: {price}
+Genres: {genres}
+Tags: {tags}
+Supported Languages: {languages}
+Platforms: {platforms}
+User Rating: {rating}
+Reviews: {review_count}
+
+========================================
+DESCRIPTION
+========================================
+
+{description}
+
+========================================
+SCREENSHOTS
+========================================
+
+{screenshots}
+
+========================================
+SCRAPE INFORMATION
+========================================
+
+Date scraped: {date_scraped}
+Scrape status: {scrape_status}
+Screenshots downloaded: {screenshots_downloaded}
