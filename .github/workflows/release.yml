@@ -1,8 +1,5 @@
 name: Release
 
-# Builds the Windows and Linux programs and attaches them to a GitHub release.
-# Start it by pushing a version tag (for example v0.7.0), or run it by hand
-# from the Actions tab (a manual run only builds; it does not publish).
 on:
   push:
     tags: ["v*"]
@@ -22,7 +19,7 @@ jobs:
           - { name: Linux, os: ubuntu-latest, binary: game-scraper, archive: tar.gz }
           - { name: Windows, os: windows-latest, binary: game-scraper.exe, archive: zip }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
@@ -47,7 +44,7 @@ jobs:
             tar -czf "$NAME.tar.gz" "$NAME"
             echo "ASSET=dist/$NAME.tar.gz" >> "$GITHUB_ENV"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: game-scraper-${{ matrix.name }}
           path: ${{ env.ASSET }}
@@ -61,7 +58,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           path: dist
           merge-multiple: true

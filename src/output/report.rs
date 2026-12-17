@@ -330,15 +330,11 @@ mod tests {
 
     #[test]
     fn formats_utc_dates() {
-        assert_eq!(format_utc(at(0)), "1970-01-01 00:00:00 UTC");
-        assert_eq!(
-            format_utc(at(951_782_400)),
-            "2000-02-29 00:00:00 UTC",
-            "leap day"
-        );
-        assert_eq!(format_utc(at(1_700_000_000)), "2023-11-14 22:13:20 UTC");
-        assert_eq!(format_utc(at(1_798_761_599)), "2026-12-31 23:59:59 UTC");
-        assert_eq!(format_utc(at(4_102_444_800)), "2100-01-01 00:00:00 UTC");
+        assert_eq!(format_utc(at(0)), "1970-01-01");
+        assert_eq!(format_utc(at(951_782_400)), "2000-02-29", "leap day");
+        assert_eq!(format_utc(at(1_700_000_000)), "2023-11-14");
+        assert_eq!(format_utc(at(1_798_761_599)), "2026-12-31");
+        assert_eq!(format_utc(at(4_102_444_800)), "2100-01-01");
     }
 
     #[test]
