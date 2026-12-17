@@ -1,6 +1,6 @@
 [package]
 name = "game-scraper"
-version = "0.6.7"
+version = "0.6.8"
 edition = "2024"
 description = "Desktop tool that scrapes a single game page from Steam, DLsite or itch.io"
 publish = false

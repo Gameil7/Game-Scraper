@@ -28,26 +28,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
-      - name: Package
-        shell: bash
-        run: |
-          VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
-          NAME="game-scraper-$VERSION-${{ matrix.name }}"
-          mkdir -p "dist/$NAME/assets"
-          cp "target/release/${{ matrix.binary }}" template.txt README.md LICENSE "dist/$NAME/"
-          cp -r assets/stores "dist/$NAME/assets/"
-          cd dist
-          if [ "${{ matrix.archive }}" = "zip" ]; then
-            7z a "$NAME.zip" "$NAME" > /dev/null
-            echo "ASSET=dist/$NAME.zip" >> "$GITHUB_ENV"
-          else
-            tar -czf "$NAME.tar.gz" "$NAME"
-            echo "ASSET=dist/$NAME.tar.gz" >> "$GITHUB_ENV"
-          fi
+
       - uses: actions/upload-artifact@v6
         with:
           name: game-scraper-${{ matrix.name }}
-          path: ${{ env.ASSET }}
+          path: target/release/${{ matrix.binary }}
           if-no-files-found: error
 
   publish:
