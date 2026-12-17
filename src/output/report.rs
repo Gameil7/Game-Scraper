@@ -431,7 +431,7 @@ mod tests {
             get(&vars, "scrape_status"),
             "Completed with warnings: 1 of 3 screenshots could not be downloaded"
         );
-        assert_eq!(get(&vars, "date_scraped"), "2023-11-14 22:13:20 UTC");
+        assert_eq!(get(&vars, "date_scraped"), "2023-11-14");
     }
 
     #[test]

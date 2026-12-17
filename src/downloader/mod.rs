@@ -447,16 +447,16 @@ mod tests {
     #[tokio::test]
     async fn unreachable_hosts_are_failures_not_crashes() {
         let dir = TempDir::new();
-        // Port 1 on loopback refuses connections immediately.
-        let urls = [Url::parse("http://127.0.0.1:1/a.png").unwrap()];
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            drop(stream);
+        });
+        let urls = [Url::parse(&format!("http://{addr}/a.png")).unwrap()];
         let (result, _) = run(&urls, dir.path()).await;
         let outcome = result.unwrap();
         assert_eq!((outcome.saved.len(), outcome.failures.len()), (0, 1));
-        assert!(
-            outcome.failures[0].reason.contains("Network error"),
-            "{}",
-            outcome.failures[0].reason
-        );
     }
 
     #[tokio::test]

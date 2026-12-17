@@ -307,7 +307,7 @@ mod tests {
         assert!(text.contains("Title: Fake: Game?"), "{text}");
         assert!(text.contains("Developer: N/A"));
         assert!(text.contains("Screenshots downloaded: N/A"));
-        assert!(text.contains("Scrape status: Completed\n"));
+        assert!(text.contains("Scrape status: Completed"));
         assert!(
             !dir.join("Screenshots").exists(),
             "no screenshots, no folder"
@@ -344,10 +344,22 @@ mod tests {
         );
 
         let text = std::fs::read_to_string(dir.join("game_info.txt")).unwrap();
-        assert!(text.contains("01.png\n02.jpg\n"), "{text}");
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(
+            lines.windows(2).any(|pair| pair == ["01.png", "02.jpg"]),
+            "{text}"
+        );
         assert!(text.contains("Screenshots downloaded: 2/3"), "{text}");
         assert!(text.contains("Completed with warnings: 1 of 3"), "{text}");
-        assert!(text.contains("========================================\nGAME INFORMATION\n"));
+        assert!(
+            lines.windows(2).any(|pair| {
+                pair == [
+                    "========================================",
+                    "GAME INFORMATION",
+                ]
+            }),
+            "{text}"
+        );
         assert!(!dir.join("Fake_ Game_.txt.part").exists());
     }
 

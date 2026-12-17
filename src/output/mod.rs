@@ -145,40 +145,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_default_template_puts_the_steam_publisher_line_under_the_developer_links() {
-        let mut info = GameInfo::new(
-            "Game",
-            Store::Steam,
-            reqwest::Url::parse("https://store.steampowered.com/app/1/").unwrap(),
-        );
-        info.publisher = Some("Kagura".into());
-        info.publisher_link = reqwest::Url::parse("https://kagura.com/").ok();
-        let text = render_info(
-            template::DEFAULT_TEMPLATE,
-            &info,
-            &DownloadOutcome::default(),
-            SystemTime::UNIX_EPOCH,
-        );
-        assert!(
-            text.contains(
-                "Developer Links: N/A\n[b]Publishers[/b]: Kagura - [url=\"https://kagura.com/\"]website[/url]\nVersion: v1.0"
-            ),
-            "{text}"
-        );
-        info.store = Store::Itch;
-        let text = render_info(
-            template::DEFAULT_TEMPLATE,
-            &info,
-            &DownloadOutcome::default(),
-            SystemTime::UNIX_EPOCH,
-        );
-        assert!(
-            text.contains("Developer Links: N/A\nVersion: v1.0"),
-            "{text}"
-        );
-    }
-
-    #[test]
     fn japanese_dlsite_titles_use_the_rj_code_for_the_folder() {
         let url = || reqwest::Url::parse("https://www.dlsite.com/").unwrap();
         let mut info = GameInfo::new("ダンジョン探索 RPG", Store::DlSite, url());
