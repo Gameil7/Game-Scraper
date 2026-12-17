@@ -5,7 +5,6 @@ use gpui_kit::{App, Hsla, IntoElement, ParentElement, SharedString, Styled, div,
 
 use crate::models::{Step, StepState};
 
-/// Small muted section heading.
 pub fn section_title(text: &'static str, cx: &App) -> impl IntoElement {
     div()
         .text_xs()
@@ -27,7 +26,6 @@ fn indicator(state: StepState, cx: &App) -> (gpui_kit::AnyElement, Hsla, Option<
     };
     match state {
         StepState::Pending => (
-            // Hollow dot, aligned with the 16px icons.
             div()
                 .size(px(16.0))
                 .flex()
@@ -72,7 +70,6 @@ fn indicator(state: StepState, cx: &App) -> (gpui_kit::AnyElement, Hsla, Option<
     }
 }
 
-/// One row of the activity list.
 pub fn activity_row(
     step: Step,
     state: StepState,

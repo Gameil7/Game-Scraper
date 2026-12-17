@@ -79,9 +79,9 @@ fn reply_for(path: &str, port: u16) -> Reply {
         "/c.gif" => image("image/gif", samples::gif()),
         "/d.webp" => image("image/webp", samples::webp()),
         "/octet.png" => image("application/octet-stream", samples::png()),
-        "/version.txt" => image(
-            "text/plain; charset=utf-8",
-            b"Game Scraper\n99.0.0\n".to_vec(),
+        "/latest.json" => image(
+            "application/json",
+            br#"{"tag_name":"v99.0.0","name":"Game Scraper 99"}"#.to_vec(),
         ),
         "/page.html" => image(
             "text/html; charset=utf-8",

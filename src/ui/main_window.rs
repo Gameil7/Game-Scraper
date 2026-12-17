@@ -364,7 +364,6 @@ impl MainWindow {
             .border_b_1()
             .border_color(theme.border)
             .child(
-                // Everything left of the close button drags the window.
                 h_flex()
                     .id("drag-area")
                     .window_control_area(WindowControlArea::Drag)

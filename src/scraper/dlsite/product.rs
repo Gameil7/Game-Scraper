@@ -83,7 +83,6 @@ pub fn product_object(body: &str, product_id: &str) -> Result<Value, ScrapeError
     })
 }
 
-/// Builds the shared model from a product object.
 pub fn build_game(product: &Value, game: &GameRef) -> Result<GameInfo, ScrapeError> {
     let id = game
         .id
@@ -197,8 +196,6 @@ fn work_type_label(product: &Value) -> Option<String> {
     Some(label.to_owned())
 }
 
-// ---- price ----
-
 fn usd(amount: f64) -> String {
     format!("${amount:.2}")
 }
@@ -244,8 +241,6 @@ fn price(product: &Value) -> Option<String> {
         _ => current,
     })
 }
-
-// ---- languages ----
 
 fn language_name(code: &str) -> Option<&'static str> {
     Some(
@@ -296,8 +291,6 @@ fn languages(product: &Value) -> Vec<String> {
     found
 }
 
-// ---- ratings ----
-
 /// Fills in the user rating and the number of ratings.
 ///
 /// The average is computed from the per-star counts (more precise than DLsite's
@@ -332,8 +325,6 @@ fn apply_rating(info: &mut GameInfo, product: &Value) {
     };
     info.user_rating = average.and_then(|a| Rating::new(a as f32, 5.0));
 }
-
-// ---- screenshots ----
 
 /// The package image: `image_main.url`, resolved to https. `None` when absent or null.
 fn cover_url(product: &Value) -> Option<Url> {

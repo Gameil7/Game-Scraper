@@ -20,7 +20,6 @@ const MAX_REDIRECTS: usize = 5;
 pub const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
 
 /// A downloaded game page. The fields are read by the store extractors added in later stages.
-#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct FetchedPage {
     /// URL after redirects.
@@ -32,14 +31,12 @@ pub struct FetchedPage {
 }
 
 /// A named supplementary document fetched for a game page.
-#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct RelatedDocument {
     pub name: &'static str,
     pub body: String,
 }
 
-#[allow(dead_code)]
 impl FetchedPage {
     /// Body of the related document called `name`, if it was fetched.
     pub fn related_body(&self, name: &str) -> Option<&str> {

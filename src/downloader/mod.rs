@@ -577,7 +577,6 @@ mod tests {
         );
         assert!(outcome.cover_failure.is_none());
 
-        // Already there: never overwritten.
         let mut again = DownloadOutcome::default();
         download_cover(
             &http,

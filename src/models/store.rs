@@ -7,7 +7,6 @@ pub enum Store {
 }
 
 impl Store {
-    /// Human readable store name.
     pub fn name(self) -> &'static str {
         match self {
             Store::Steam => "Steam",

@@ -1,7 +1,20 @@
+<div align="center">
+
 # Game Scraper
 
+**Save the details and screenshots of one game from Steam, DLsite or itch.io with a single paste.**
+
+[![Latest release](https://img.shields.io/github/v/release/Gameil7/Game-Scraper?label=release)](https://github.com/Gameil7/Game-Scraper/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey)
+![Built with Rust](https://img.shields.io/badge/built%20with-Rust-orange)
+
+<img src="docs/screenshots/steam.png" alt="Game Scraper with a Steam link pasted in" width="640">
+
+</div>
+
 A small native desktop app (Rust + [GPUI](https://www.gpui.rs/), dark theme) for Windows 10/11 and Linux.
-Paste a link to **one game** on **Steam**, **DLsite** or **itch.io** and it saves:
+Paste a link to **one game** and it saves:
 
 - `game_info.txt`: the game's details, laid out by an editable template
 - `Screenshots/`: the game's screenshots only (no trailers, avatars or store art), plus `cover.<ext>`,
@@ -9,11 +22,26 @@ Paste a link to **one game** on **Steam**, **DLsite** or **itch.io** and it save
 
 Descriptions are kept short on purpose. The app only reads public pages and public store data.
 
+## Download
+
+Get the latest Windows or Linux build from the
+[Releases page](https://github.com/Gameil7/Game-Scraper/releases/latest), unzip it anywhere and run
+`game-scraper` (`game-scraper.exe` on Windows). Nothing needs installing.
+
+The program creates its `Scrapped` output folder next to itself, so put it somewhere you can write to.
+
+## Screenshots
+
+| Start | Steam | DLsite | itch.io |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/start.png" width="220"> | <img src="docs/screenshots/steam.png" width="220"> | <img src="docs/screenshots/dlsite.png" width="220"> | <img src="docs/screenshots/itch.png" width="220"> |
+
+The store is detected as you type, and its logo appears as a subtle watermark.
+
 ## Features
 
 - **Three stores**: Steam (store API), DLsite (product JSON), itch.io (public game page).
 - **Flexible input**: a full game URL, a bare Steam app ID (`620`) or a DLsite code (`RJ01645156`, `RE...`).
-  The store is detected as you type and its logo is shown as a subtle watermark.
 - **Live activity list**: steps appear as they are reached (accessing page, extracting information,
   downloading screenshots with a counter, saving information) and finish with the total time taken.
 - **Cancel any time**: stopping a scrape removes its unfinished folder. Existing data is never touched.
@@ -22,8 +50,8 @@ Descriptions are kept short on purpose. The app only reads public pages and publ
 - **Open Folder** button after a successful scrape.
 - **Editable output template** (`template.txt`, see below). The saving step tells you whether your template
   or the built-in default was used.
-- **Update check**: click the version in the header to check for a new release; the app also checks a few
-  seconds after start. An available update turns the label green and opens the releases page when clicked.
+- **Update check**: click the version in the header to check GitHub for a newer release; the app also checks
+  a few seconds after start. An available update turns the label green and opens the releases page when clicked.
 - **Gentle on the stores**: one game at a time, a pause between requests, timeouts and size limits.
   No logins, CAPTCHAs, age gates or proxies are used or bypassed; restricted pages are reported, not scraped.
 - **Safe file handling**: folder and file names are sanitised for Windows and Linux, files are written
@@ -45,6 +73,57 @@ Scrapped/
 - A repeated game gets `Game Name [ID]`, then `Game Name [ID] (2)`, ...
 - A DLsite game with a Japanese title gets its RJ code as the folder name (`RJ123456`).
 - Failed or cancelled scrapes leave no folder behind.
+
+<details>
+<summary>Example <code>game_info.txt</code> (made-up data)</summary>
+
+```text
+========================================
+GAME INFORMATION
+========================================
+
+Title: Example Game
+Store: Steam
+Store URL: https://store.steampowered.com/app/1/
+Game ID: 1
+Developer: Example Studio
+Developer Link: N/A
+Developer Links: N/A
+[b]Publishers[/b]: Example Publishing - [url="https://example.com/"]website[/url]
+Version: v1.0
+Censored: No
+Release Date: 2011-04-18
+Price: $4.99 (-50%, regular price $9.99)
+Genres: Action, Adventure
+Tags: N/A
+Supported Languages: English, German
+Platforms: Windows, macOS
+User Rating: N/A
+Reviews: 300000
+
+========================================
+DESCRIPTION
+========================================
+
+A short description of the game.
+
+========================================
+SCREENSHOTS
+========================================
+
+01.jpg
+02.jpg
+
+========================================
+SCRAPE INFORMATION
+========================================
+
+Date scraped: 2026-12-31 23:59:59 UTC
+Scrape status: Completed
+Screenshots downloaded: 2/2
+```
+
+</details>
 
 ## template.txt
 
@@ -81,7 +160,7 @@ Store logos are read from `assets/stores/{steam,dlsite,itch}.svg` next to the pr
 from the copies built into it. The store logos are trademarks of their owners and are used only to show
 which store a link belongs to.
 
-## Building
+## Building from source
 
 You need the stable [Rust toolchain](https://rustup.rs/).
 
@@ -108,33 +187,10 @@ sudo apt-get install pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-d
 Live tests that contact the real stores are ignored by default:
 `cargo test -- --ignored live_steam live_dlsite live_itch`.
 
-## Releases with GitHub Actions
+## Contributing
 
-Two workflows live in `.github/workflows/`:
-
-- **`ci.yml`** runs formatting, clippy (warnings are errors) and the tests on Linux and Windows for every push
-  to `main` and every pull request.
-- **`release.yml`** builds the optimised Linux and Windows programs and publishes them.
-
-To publish a release:
-
-1. Push the project to GitHub (the workflows run on GitHub-hosted runners; nothing to install).
-2. Set the version in `Cargo.toml` (for example `0.7.0`) and commit.
-3. Tag and push: `git tag v0.7.0 && git push origin v0.7.0`.
-4. Open the repository's **Actions** tab and wait for **Release** to finish. The GitHub release `v0.7.0`
-   then has `game-scraper-0.7.0-Windows.zip` and `game-scraper-0.7.0-Linux.tar.gz`, each containing the
-   program, `template.txt`, `assets/stores`, `README.md` and `LICENSE`.
-
-You can also start **Release** by hand from the Actions tab; that only builds and attaches the files as
-downloadable run artifacts, without publishing.
-
-### Connecting the update check
-
-The version label uses `src/update.rs`:
-
-- `VERSION_URL` is a plain-text file whose **second line** is the latest version (for example `0.7.0`).
-- `RELEASES_URL` is the page opened when an update is available. Set it to
-  `https://github.com/<you>/<repo>/releases/latest` before publishing.
+Issues and pull requests are welcome. Please run `cargo fmt --all`, `cargo clippy --all-targets` and
+`cargo test` before opening a pull request.
 
 ## License
 

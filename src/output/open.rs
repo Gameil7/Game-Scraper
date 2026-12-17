@@ -33,7 +33,6 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Opens a web page in the default browser.
 pub fn open_url(url: &str) -> Result<(), String> {
     let mut child = command_for(Path::new(url))
         .spawn()

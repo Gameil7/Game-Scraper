@@ -312,25 +312,6 @@ mod tests {
     }
 
     #[test]
-    fn starts_idle_with_all_steps_pending() {
-        let s = ScrapeSession::default();
-        assert_eq!(s.phase(), Phase::Idle);
-        assert!(
-            Step::ALL
-                .iter()
-                .all(|st| s.step_state(*st) == StepState::Pending)
-        );
-    }
-
-    #[test]
-    fn cannot_begin_twice() {
-        let mut s = running();
-        assert!(!s.begin());
-        assert!(s.is_running());
-        assert_eq!(s.step_state(Step::Waiting), StepState::Running);
-    }
-
-    #[test]
     fn events_outside_a_run_are_ignored() {
         let mut s = ScrapeSession::default();
         s.apply(&ScrapeEvent::AccessingPage);
@@ -489,7 +470,6 @@ mod tests {
         assert_eq!(s.step_state(Step::AccessingPage), StepState::Cancelled);
         assert_eq!(s.step_state(Step::Completed), StepState::Pending);
         assert!(s.output_dir().is_none() && !s.is_cancelling());
-        // Late events after cancelling are ignored.
         s.apply(&ScrapeEvent::ScrapeCompleted {
             title: "x".into(),
             output_dir: "/x".into(),

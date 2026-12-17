@@ -28,7 +28,6 @@ pub enum ScrapeError {
     /// Creating folders or writing files failed.
     Io(String),
     /// Raised by store extractors (added in later stages) when a page has an unexpected layout.
-    #[allow(dead_code)]
     Extraction(String),
     /// The user cancelled the run.
     Cancelled,

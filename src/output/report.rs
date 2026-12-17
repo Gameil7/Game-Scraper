@@ -11,8 +11,8 @@ pub const NOT_AVAILABLE: &str = "N/A";
 /// Shown for `{version}` when the store gives no game version.
 const DEFAULT_VERSION: &str = "v1.0";
 
-/// The variable names a template may use, for documentation and tests.
-#[allow(dead_code)]
+/// The variable names a template may use; checked by the tests.
+#[cfg(test)]
 pub const VARIABLES: [&str; 26] = [
     "title",
     "store",
@@ -158,7 +158,6 @@ fn publishers_text(info: &GameInfo) -> String {
     }
 }
 
-/// How the scrape ended, in words.
 fn status_text(outcome: &DownloadOutcome) -> String {
     let mut warnings = Vec::new();
     if !outcome.failures.is_empty() {

@@ -71,7 +71,6 @@ fn required_age(data: &Value) -> u64 {
     }
 }
 
-/// Builds the shared model from an `appdetails` `data` object.
 pub fn build_game(data: &Value, game: &GameRef) -> Result<GameInfo, ScrapeError> {
     let app_id = game
         .id
@@ -155,7 +154,16 @@ fn joined(data: &Value, key: &str) -> Option<String> {
 
 /// Strips tags and decodes entities (`&quot;`, `&amp;`, ...) from store text.
 pub fn plain_text(raw: &str) -> String {
-    let text: String = Html::parse_fragment(raw).root_element().text().collect();
+    // Line breaks carry no text of their own; without a space the words around
+    // them would be glued together.
+    let spaced = raw
+        .replace("<br>", " ")
+        .replace("<br/>", " ")
+        .replace("<br />", " ");
+    let text: String = Html::parse_fragment(&spaced)
+        .root_element()
+        .text()
+        .collect();
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 

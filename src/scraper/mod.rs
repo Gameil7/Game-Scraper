@@ -45,7 +45,6 @@ pub trait StoreScraper {
         http.get_page(&game.url).await
     }
 
-    /// Turns the fetched page into the shared model.
     fn extract(&self, page: &FetchedPage, game: &GameRef) -> Result<GameInfo, ScrapeError>;
 }
 

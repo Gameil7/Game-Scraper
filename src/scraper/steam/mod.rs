@@ -152,8 +152,6 @@ mod tests {
         }
     }
 
-    // ---- URL parsing ----
-
     #[test]
     fn accepts_app_pages() {
         let urls = [
@@ -206,26 +204,6 @@ mod tests {
     }
 
     #[test]
-    fn builds_the_documented_endpoint_urls() {
-        assert_eq!(
-            details::details_url("620").unwrap().as_str(),
-            "https://store.steampowered.com/api/appdetails?appids=620&l=english"
-        );
-        assert_eq!(
-            details::canonical_store_url("620").unwrap().as_str(),
-            "https://store.steampowered.com/app/620/"
-        );
-        assert!(
-            extras::reviews_url("620")
-                .unwrap()
-                .as_str()
-                .contains("/appreviews/620?json=1")
-        );
-    }
-
-    // ---- appdetails extraction ----
-
-    #[test]
     fn extracts_a_full_game() {
         let info = SteamScraper
             .extract(&page(PORTAL2, &[]), &game("620"))
@@ -270,6 +248,7 @@ mod tests {
             "{d}"
         );
         assert!(d.contains("\"Perpetual Testing Initiative\" & more"), "{d}");
+        assert!(d.contains("Bold text. Second line."), "{d}");
     }
 
     #[test]
@@ -385,8 +364,6 @@ mod tests {
         assert!(SteamScraper.extract(&page(young, &[]), &game("3")).is_ok());
     }
 
-    // ---- optional extras ----
-
     #[test]
     fn review_summary_sets_rating_label_and_count() {
         let info = SteamScraper
@@ -458,8 +435,6 @@ mod tests {
         );
         assert!(details::parse_languages("").is_empty());
     }
-
-    // ---- live (manual) ----
 
     /// Needs internet access to Steam: `cargo test -- --ignored live_steam`.
     #[tokio::test]

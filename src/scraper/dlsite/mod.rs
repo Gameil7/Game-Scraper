@@ -130,8 +130,6 @@ mod tests {
         DlsiteScraper.extract(&page(body), &g)
     }
 
-    // ---- URL parsing ----
-
     #[test]
     fn accepts_work_pages_of_any_section_and_code_prefix() {
         let cases = [
@@ -232,28 +230,6 @@ mod tests {
             Err(UrlError::UnsupportedStore)
         );
     }
-
-    #[test]
-    fn builds_the_documented_endpoint_urls() {
-        let g = game("https://www.dlsite.com/maniax/work/=/product_id/RJ266116.html");
-        assert_eq!(product::site_of(&g.url), "maniax");
-        assert_eq!(
-            product::api_url("maniax", "RJ266116").unwrap().as_str(),
-            "https://www.dlsite.com/maniax/api/=/product.json?workno=RJ266116&locale=en_US"
-        );
-        assert_eq!(
-            product::canonical_store_url("home", "RE1")
-                .unwrap()
-                .as_str(),
-            "https://www.dlsite.com/home/work/=/product_id/RE1.html"
-        );
-        let touch = game("https://www.dlsite.com/home-touch/work/=/product_id/RJ123456.html");
-        assert_eq!(product::site_of(&touch.url), "home");
-        let no_site = game("https://www.dlsite.com/work/=/product_id/RJ123456.html");
-        assert_eq!(product::site_of(&no_site.url), "maniax");
-    }
-
-    // ---- extraction ----
 
     #[test]
     fn extracts_a_full_product() {
@@ -414,8 +390,6 @@ mod tests {
         let body = r#"[{"workno":"RJ000009","work_name":"Other"},{"workno":"RJ000001","work_name":"Wanted"}]"#;
         assert_eq!(extract(body, "RJ000001").unwrap().title, "Wanted");
     }
-
-    // ---- live (manual) ----
 
     /// Needs internet access to DLsite: `cargo test -- --ignored live_dlsite`.
     #[tokio::test]

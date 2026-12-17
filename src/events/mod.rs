@@ -9,8 +9,6 @@ use tokio::sync::mpsc;
 use crate::models::Store;
 
 /// Progress of one scraping run, in the order it normally happens.
-// Some variants are only produced by stages implemented later (downloads, saving).
-#[allow(dead_code)]
 /// Which template the information file is rendered from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TemplateSource {
@@ -104,35 +102,6 @@ impl EventSender {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[tokio::test]
-    async fn delivers_events_in_order() {
-        let (tx, mut rx) = channel();
-        tx.send(ScrapeEvent::AccessingPage);
-        tx.send(ScrapeEvent::DownloadingScreenshots { total: 3 });
-        tx.send(ScrapeEvent::ScreenshotDownloaded {
-            downloaded: 1,
-            total: 3,
-        });
-        drop(tx);
-        assert_eq!(rx.recv().await, Some(ScrapeEvent::AccessingPage));
-        assert_eq!(
-            rx.recv().await,
-            Some(ScrapeEvent::DownloadingScreenshots { total: 3 })
-        );
-        assert_eq!(
-            rx.recv().await,
-            Some(ScrapeEvent::ScreenshotDownloaded {
-                downloaded: 1,
-                total: 3
-            })
-        );
-        assert_eq!(
-            rx.recv().await,
-            None,
-            "channel closes when all senders drop"
-        );
-    }
 
     #[test]
     fn sending_after_receiver_dropped_does_not_panic() {

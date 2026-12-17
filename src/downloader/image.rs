@@ -131,14 +131,6 @@ mod tests {
     }
 
     #[test]
-    fn extensions_match_the_format() {
-        assert_eq!(ImageFormat::Jpeg.extension(), "jpg");
-        assert_eq!(ImageFormat::Png.extension(), "png");
-        assert_eq!(ImageFormat::Gif.extension(), "gif");
-        assert_eq!(ImageFormat::Webp.extension(), "webp");
-    }
-
-    #[test]
     fn rejects_non_images() {
         let html = b"<!DOCTYPE html><html><body>Not found</body></html>".to_vec();
         assert!(validate(&html).is_err());

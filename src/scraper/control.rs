@@ -143,7 +143,6 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        // Waiting again after the fact returns immediately.
         tokio::time::timeout(Duration::from_secs(2), run.cancel.cancelled())
             .await
             .unwrap();

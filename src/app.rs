@@ -19,7 +19,6 @@ const WINDOW_HEIGHT: f32 = 680.0;
 const MIN_WIDTH: f32 = 640.0;
 const MIN_HEIGHT: f32 = 560.0;
 
-/// Starts the GPUI application and blocks until it exits.
 pub fn run() {
     // `Assets` bundles the icons that components draw; without it they render blank.
     gpui_kit::application()

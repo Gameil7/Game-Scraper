@@ -1,17 +1,16 @@
-//! Update check: reads a small text file whose second line is the latest
-//! released version and compares it with the running version.
+//! Update check: asks GitHub for the latest published release and compares
+//! its version tag with the running version.
 
 use std::cmp::Ordering;
 
 use crate::app::APP_VERSION;
 use crate::scraper::{self, ScrapeError};
 
-/// Public text file announcing the latest version (second line).
-pub const VERSION_URL: &str = "https://pastebin.com/raw/gr6uqpih";
+/// GitHub's public API answer for the latest (non-draft, non-pre-release) release.
+pub const VERSION_URL: &str = "https://api.github.com/repos/Gameil7/Game-Scraper/releases/latest";
 
 /// Page opened when the user clicks "update available".
-/// TODO(owner): set to your repository's latest-release page.
-pub const RELEASES_URL: &str = "https://github.com/OWNER/game-scraper/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/Gameil7/Game-Scraper/releases/latest";
 
 /// A parsed `major.minor[.patch[.build]]` version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,14 +69,15 @@ pub enum UpdateStatus {
     Available { version: String },
 }
 
-/// Reads the version from the second line of the downloaded text.
-pub fn parse_latest(text: &str) -> Result<Version, String> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let line = text
-        .lines()
-        .nth(1)
-        .ok_or("the version file has no second line")?;
-    Version::parse(line).ok_or_else(|| format!("\"{}\" is not a version number", line.trim()))
+/// Reads the version from the `tag_name` of GitHub's release JSON (`v0.7.0` or `0.7.0`).
+pub fn parse_latest(json: &str) -> Result<Version, String> {
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("GitHub sent unreadable data ({e})"))?;
+    let tag = value
+        .get("tag_name")
+        .and_then(serde_json::Value::as_str)
+        .ok_or("the release has no version tag")?;
+    Version::parse(tag).ok_or_else(|| format!("\"{}\" is not a version number", tag.trim()))
 }
 
 /// Compares the latest version with the running one. A different, newer
@@ -94,13 +94,18 @@ pub fn compare(current: &str, latest: &Version) -> Result<UpdateStatus, String> 
     })
 }
 
-/// Checks for a newer version. This is the single place to swap in a GitHub
-/// releases lookup later; the UI only depends on its result.
 pub async fn check() -> Result<UpdateStatus, String> {
-    let text = scraper::fetch_text(VERSION_URL)
-        .await
-        .map_err(|e: ScrapeError| e.to_string())?;
-    compare(APP_VERSION, &parse_latest(&text)?)
+    check_at(VERSION_URL).await
+}
+
+/// Same as [`check`] for any release-JSON URL. A 404 means the repository
+/// has no published release yet, which is not an error: nothing is newer.
+async fn check_at(url: &str) -> Result<UpdateStatus, String> {
+    match scraper::fetch_text(url).await {
+        Ok(json) => compare(APP_VERSION, &parse_latest(&json)?),
+        Err(ScrapeError::HttpStatus { status: 404, .. }) => Ok(UpdateStatus::UpToDate),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 #[cfg(test)]
@@ -120,16 +125,13 @@ mod tests {
     }
 
     #[test]
-    fn the_second_line_holds_the_version() {
-        assert_eq!(
-            parse_latest("Game Scraper\r\n0.6.1\r\nnotes")
-                .unwrap()
-                .to_string(),
-            "0.6.1"
-        );
-        assert_eq!(parse_latest("\u{feff}x\nv2\n").unwrap().to_string(), "2");
-        assert!(parse_latest("0.6.0").is_err());
-        assert!(parse_latest("x\n<html>\n").is_err());
+    fn the_release_tag_holds_the_version() {
+        let tag = |t: &str| parse_latest(&format!(r#"{{"tag_name":"{t}","name":"x"}}"#));
+        assert_eq!(tag("v0.6.1").unwrap().to_string(), "0.6.1");
+        assert_eq!(tag("0.7").unwrap().to_string(), "0.7");
+        assert!(tag("nightly").is_err());
+        assert!(parse_latest(r#"{"name":"no tag"}"#).is_err());
+        assert!(parse_latest("<html>rate limited</html>").is_err());
     }
 
     #[test]
@@ -152,15 +154,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn fetching_the_version_file_from_a_server_works() {
+    async fn the_latest_release_is_read_from_a_server() {
         let server = TestServer::start().await;
-        let url = server.url("/version.txt").to_string();
-        let text = scraper::fetch_text(&url).await.unwrap();
-        assert_eq!(parse_latest(&text).unwrap().to_string(), "99.0.0");
-        assert!(
-            scraper::fetch_text(server.url("/missing").as_str())
-                .await
-                .is_err()
+        let newer = check_at(server.url("/latest.json").as_str()).await;
+        assert_eq!(
+            newer,
+            Ok(UpdateStatus::Available {
+                version: "99.0.0".into()
+            })
         );
+        let none = check_at(server.url("/missing").as_str()).await;
+        assert_eq!(none, Ok(UpdateStatus::UpToDate));
+        assert!(check_at(server.url("/page.html").as_str()).await.is_err());
     }
 }

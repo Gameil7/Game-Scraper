@@ -71,7 +71,6 @@ pub struct Brands {
 }
 
 impl Brands {
-    /// Reads the logos once at startup.
     pub fn load() -> Self {
         let dir = std::env::current_exe()
             .ok()

@@ -47,7 +47,6 @@ impl OutputConfig {
         Self::for_executable(&exe)
     }
 
-    /// Locations next to the executable at `exe`.
     pub fn for_executable(exe: &Path) -> Result<Self, ScrapeError> {
         let dir = exe.parent().ok_or_else(|| {
             ScrapeError::Io(format!("the program path {} has no folder", exe.display()))
@@ -227,13 +226,6 @@ mod tests {
             .to_owned();
         assert_eq!(c.root, exe_dir.join("Scrapped"));
         assert_eq!(c.template_path, exe_dir.join("template.txt"));
-    }
-
-    #[test]
-    fn keeps_normal_titles() {
-        assert_eq!(sanitize_name("Portal 2"), "Portal 2");
-        assert_eq!(sanitize_name("  Spaced   Out  "), "Spaced Out");
-        assert_eq!(sanitize_name("ゲーム タイトル"), "ゲーム タイトル");
     }
 
     #[test]

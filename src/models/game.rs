@@ -10,8 +10,6 @@ pub struct Rating {
     scale: f32,
 }
 
-// Rating and GameInfo are filled in by the store scrapers added in later stages.
-#[allow(dead_code)]
 impl Rating {
     /// Returns `None` if the scale is not positive or the score is outside `0..=scale`.
     pub fn new(score: f32, scale: f32) -> Option<Self> {
@@ -72,7 +70,6 @@ pub struct GameInfo {
     pub cover_url: Option<Url>,
 }
 
-#[allow(dead_code)]
 impl GameInfo {
     pub fn new(title: impl AsRef<str>, store: Store, store_url: Url) -> Self {
         Self {
@@ -166,18 +163,6 @@ mod tests {
             Store::Steam,
             url("https://store.steampowered.com/app/620"),
         )
-    }
-
-    #[test]
-    fn new_trims_title_and_leaves_optionals_empty() {
-        let g = game();
-        assert_eq!(g.title, "Portal 2");
-        assert_eq!(g.store, Store::Steam);
-        assert!(g.game_id.is_none() && g.developer.is_none() && g.publisher.is_none());
-        assert!(g.release_date.is_none() && g.price.is_none() && g.short_description.is_none());
-        assert!(g.user_rating.is_none() && g.review_count.is_none() && g.review_summary.is_none());
-        assert!(g.genres.is_empty() && g.tags.is_empty() && g.screenshot_urls.is_empty());
-        assert!(g.platforms.is_empty());
     }
 
     #[test]

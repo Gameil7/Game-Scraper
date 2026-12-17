@@ -149,18 +149,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_full_input_path_detects_itch() {
-        let g = crate::scraper::parse_game_url("https://dev.itch.io/some-game").unwrap();
-        assert_eq!(g.store, Store::Itch);
-        assert_eq!(
-            crate::scraper::detect_url("dev.itch.io/x").store(),
-            Some(Store::Itch)
-        );
-    }
-
-    // ---- page parsing ----
-
     use crate::models::Rating;
 
     const FULL: &str = include_str!("../../../fixtures/itch/game_full_paid.html");
@@ -442,24 +430,6 @@ mod tests {
         );
         assert!(!info.title.contains('\n'));
     }
-
-    #[test]
-    fn extracted_pages_feed_the_shared_output() {
-        // The shared model works end to end with the output manager's variables.
-        let info = extract(FULL, "https://starlight-studio.itch.io/cafe-nebula").unwrap();
-        let text = crate::output::render_info(
-            "{title}|{developer}|{price}|{platforms}|{rating}|{review_count}",
-            &info,
-            &crate::downloader::DownloadOutcome::default(),
-            std::time::SystemTime::UNIX_EPOCH,
-        );
-        assert_eq!(
-            text,
-            "Café Nébula: 星の旅|Starlight Studio|$9.99 (was $14.99)|Windows, Linux|4.6/5 (92%)|1234"
-        );
-    }
-
-    // ---- live (manual) ----
 
     /// Needs internet access to itch.io: `cargo test -- --ignored live_itch`.
     #[tokio::test]

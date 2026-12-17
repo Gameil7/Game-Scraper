@@ -1870,7 +1870,7 @@ dependencies = [
 
 [[package]]
 name = "game-scraper"
-version = "0.6.4"
+version = "0.6.7"
 dependencies = [
  "gpui-kit",
  "reqwest",
@@ -1899,15 +1899,6 @@ checksum = "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8"
 dependencies = [
  "rustix",
  "windows-link 0.2.1",
-]
-
-[[package]]
-name = "getopts"
-version = "0.2.24"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfe4fbac503b8d1f88e6676011885f34b7174f46e59956bba534ba83abded4df"
-dependencies = [
- "unicode-width",
 ]
 
 [[package]]
@@ -6147,7 +6138,6 @@ checksum = "6844b5f49a5579f12ba4f89d9f7eec6d71889e4aa0bc7181821040ce66f08fff"
 dependencies = [
  "cssparser",
  "ego-tree",
- "getopts",
  "html5ever 0.40.1",
  "precomputed-hash",
  "selectors",

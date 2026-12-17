@@ -32,7 +32,6 @@ fn sel(css: &str) -> Selector {
     Selector::parse(css).unwrap_or_else(|e| panic!("invalid built-in selector {css:?}: {e}"))
 }
 
-/// Visible text with whitespace collapsed to single spaces.
 fn text_of(el: ElementRef) -> String {
     clean(&el.text().collect::<String>())
 }
@@ -88,8 +87,6 @@ fn json_str(value: &Value, key: &str) -> Option<String> {
         _ => None,
     }
 }
-
-// ---- the "About" info panel -------------------------------------------------
 
 /// One row of the info panel: lowercase label and its value cell.
 struct Row<'a> {
@@ -202,8 +199,6 @@ fn release_date(cell: ElementRef) -> Option<String> {
     titled.or_else(|| iso_date(&text_of(cell)))
 }
 
-// ---- price -----------------------------------------------------------------
-
 fn price(doc: &Html, ld: Option<&Value>) -> Option<String> {
     let current = own(
         doc,
@@ -247,8 +242,6 @@ fn price(doc: &Html, ld: Option<&Value>) -> Option<String> {
     // A download/play button without any price means a free game.
     buy_text.is_some().then(|| "Free".to_owned())
 }
-
-// ---- screenshots ------------------------------------------------------------
 
 const IMAGE_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "gif", "webp"];
 
@@ -335,8 +328,6 @@ fn screenshots(doc: &Html, base: &Url) -> Vec<Url> {
     out
 }
 
-// ---- text fields -------------------------------------------------------------
-
 fn strip_suffix_ci<'a>(text: &'a str, suffix: &str) -> Option<&'a str> {
     let split = text.len().checked_sub(suffix.len())?;
     (text.is_char_boundary(split) && text[split..].eq_ignore_ascii_case(suffix))
@@ -384,8 +375,6 @@ fn game_id(doc: &Html) -> Option<String> {
     let id = path.strip_prefix("games/")?;
     (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_owned())
 }
-
-// ---- restricted / unavailable pages ---------------------------------------------
 
 const BLOCK_MARKERS: [&str; 8] = [
     "just a moment",
@@ -440,9 +429,6 @@ fn classify_empty(doc: &Html) -> ScrapeError {
     }
 }
 
-// ---- entry point -------------------------------------------------------------------
-
-/// Extracts everything public from a game page's HTML.
 pub fn parse(html: &str, page_url: &Url) -> Result<GameInfo, ScrapeError> {
     let doc = Html::parse_document(html);
     let rows = info_rows(&doc);
@@ -573,9 +559,6 @@ pub fn parse(html: &str, page_url: &Url) -> Result<GameInfo, ScrapeError> {
     Ok(info)
 }
 
-// ---- developer links and cover --------------------------------------------------
-
-/// Parses `raw` against the page URL, keeping only web URLs.
 fn web_url(raw: &str, base: &Url) -> Option<Url> {
     let url = base.join(raw.trim()).ok()?;
     (matches!(url.scheme(), "http" | "https") && url.has_host()).then_some(url)
