@@ -251,7 +251,7 @@ mod tests {
         assert_eq!(info.genres, ["Role-playing"]);
         assert_eq!(info.tags, ["Female Protagonist", "Dungeon Crawler"]);
         assert_eq!(info.supported_languages, ["Japanese", "English"]);
-        assert_eq!(info.platforms, ["PC"]);
+        assert_eq!(info.platforms, ["Windows"]);
     }
 
     #[test]

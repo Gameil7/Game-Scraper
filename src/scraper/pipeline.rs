@@ -345,10 +345,7 @@ mod tests {
 
         let text = std::fs::read_to_string(dir.join("game_info.txt")).unwrap();
         let lines: Vec<&str> = text.lines().collect();
-        assert!(
-            lines.windows(2).any(|pair| pair == ["01.png", "02.jpg"]),
-            "{text}"
-        );
+        assert!(text.contains("01.png - 02.jpg"), "{text}");
         assert!(text.contains("Screenshots downloaded: 2/3"), "{text}");
         assert!(text.contains("Completed with warnings: 1 of 3"), "{text}");
         assert!(

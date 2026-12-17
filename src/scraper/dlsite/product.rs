@@ -126,7 +126,7 @@ pub fn build_game(product: &Value, game: &GameRef) -> Result<GameInfo, ScrapeErr
     }
     for platform in array(product, "platform").filter_map(Value::as_str) {
         let name = match platform.to_ascii_lowercase().as_str() {
-            "pc" => "PC",
+            "pc" => "Windows",
             "android" => "Android",
             "ios" => "iOS",
             _ => continue,

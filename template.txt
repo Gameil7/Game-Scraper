@@ -8,7 +8,7 @@ Store URL: {store_url}
 Game ID: {game_id}
 Developer: {developer}
 Developer Link: {dev_link}
-Developer Links: {dev_links}{publishers}
+Developer Links: {dev_links}{publisher}
 Version: {version}
 Release Date: {release_date}
 Price: {price}

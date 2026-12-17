@@ -489,7 +489,7 @@ pub fn parse(html: &str, page_url: &Url) -> Result<GameInfo, ScrapeError> {
         .map(|r| text_of(r.cell))
         .and_then(non_empty);
     info.release_date =
-        row(&rows, &["release date", "published"]).and_then(|r| release_date(r.cell));
+        row(&rows, &["release date", "published", "updated"]).and_then(|r| release_date(r.cell));
     info.price = price(&doc, ld.as_ref());
 
     info.short_description = meta(&doc, "og:description")

@@ -9,11 +9,11 @@ use crate::models::{GameInfo, Rating, Store};
 
 pub const NOT_AVAILABLE: &str = "N/A";
 /// Shown for `{version}` when the store gives no game version.
-const DEFAULT_VERSION: &str = "v1.0";
+const DEFAULT_VERSION: &str = "1.0";
 
 /// The variable names a template may use; checked by the tests.
 #[cfg(test)]
-pub const VARIABLES: [&str; 26] = [
+pub const VARIABLES: [&str; 25] = [
     "title",
     "store",
     "store_url",
@@ -22,7 +22,6 @@ pub const VARIABLES: [&str; 26] = [
     "dev_link",
     "dev_links",
     "publisher",
-    "publishers",
     "pub_link",
     "version",
     "censored",
@@ -93,7 +92,7 @@ fn rating_text(rating: Option<Rating>, label: Option<&str>) -> String {
 
 /// The site a link belongs to, such as `itch.io` for `https://scarletpaper.itch.io/`:
 /// the last two parts of the host (three for `co.jp`-style endings).
-fn site_name(url: &Url) -> Option<String> {
+fn get_site_name(url: &Url) -> Option<String> {
     let host = url.host_str()?.trim_end_matches('.').to_ascii_lowercase();
     let parts: Vec<&str> = host.split('.').collect();
     if parts.len() < 2 || parts.iter().any(|p| p.is_empty()) {
@@ -105,7 +104,21 @@ fn site_name(url: &Url) -> Option<String> {
     } else {
         2
     };
-    Some(parts[parts.len() - keep..].join("."))
+    let site_name = parts[parts.len() - keep..].join(".");
+    Some(match site_name.as_str() {
+        "steampowered.com" => "STEAM".to_string(),
+        "itch.io" => "Itch".to_string(),
+        "dlsite.com" => "DLsite".to_string(),
+        _ => {
+            let name = site_name.split('.').next()?;
+            let mut chars = name.chars();
+
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => return Some(site_name),
+            }
+        }
+    })
 }
 
 /// All developer links as `[URL='link']site[/URL]`, one per website, separated
@@ -115,7 +128,9 @@ fn dev_links_text(info: &GameInfo) -> String {
     let mut seen: Vec<String> = Vec::new();
     let mut items: Vec<String> = Vec::new();
     for url in info.developer_link.iter().chain(&info.developer_links) {
-        let Some(site) = site_name(url) else { continue };
+        let Some(site) = get_site_name(url) else {
+            continue;
+        };
         if seen.contains(&site) {
             continue;
         }
@@ -123,7 +138,7 @@ fn dev_links_text(info: &GameInfo) -> String {
         seen.push(site);
     }
     if items.is_empty() {
-        NOT_AVAILABLE.to_owned()
+        String::new()
     } else {
         items.join(" - ")
     }
@@ -133,7 +148,7 @@ fn dev_links_text(info: &GameInfo) -> String {
 fn pub_link_text(info: &GameInfo) -> Option<String> {
     info.publisher_link
         .as_ref()
-        .map(|url| format!("[url=\"{url}\"]website[/url]"))
+        .and_then(|url| get_site_name(url).map(|site| format!("[url=\"{url}\"]{site}[/url]")))
 }
 
 /// Steam only, and only when the game has a publisher: a line break and
@@ -147,7 +162,7 @@ fn publishers_text(info: &GameInfo) -> String {
         .filter(|n| !n.is_empty());
     match (info.store, names) {
         (Store::Steam, Some(names)) => {
-            let mut text = format!("\n[b]Publishers[/b]: {names}");
+            let mut text = format!("\n[b]Publisher[/b]: {names}");
             if let Some(link) = pub_link_text(info) {
                 text.push_str(" - ");
                 text.push_str(&link);
@@ -214,8 +229,7 @@ pub fn variables(
             text_or_na(info.developer_link.as_ref().map(Url::as_str)),
         ),
         ("dev_links", dev_links_text(info)),
-        ("publisher", text_or_na(info.publisher.as_deref())),
-        ("publishers", publishers_text(info)),
+        ("publisher", publishers_text(info)),
         (
             "pub_link",
             pub_link_text(info).unwrap_or_else(|| NOT_AVAILABLE.to_owned()),
@@ -254,7 +268,7 @@ pub fn variables(
             if screenshot_names.is_empty() {
                 NOT_AVAILABLE.to_owned()
             } else {
-                screenshot_names.join("\n")
+                screenshot_names.join(" - ")
             },
         ),
         ("screenshots_downloaded", screenshots_downloaded),
@@ -344,8 +358,6 @@ mod tests {
             "game_id",
             "developer",
             "dev_link",
-            "dev_links",
-            "publisher",
             "release_date",
             "price",
             "genres",
@@ -361,6 +373,7 @@ mod tests {
         ] {
             assert_eq!(get(&vars, name), "N/A", "{name}");
         }
+        assert_eq!(get(&vars, "publisher"), "", "publisher");
         assert_eq!(get(&vars, "title"), "Portal 2");
         assert_eq!(get(&vars, "store"), "Steam");
         assert_eq!(
@@ -370,7 +383,7 @@ mod tests {
         assert_eq!(get(&vars, "scrape_status"), "Completed");
         assert_eq!(
             get(&vars, "version"),
-            "v1.0",
+            "1.0",
             "default when no version is known"
         );
         assert_eq!(get(&vars, "censored"), "No");
@@ -421,7 +434,7 @@ mod tests {
         assert_eq!(get(&vars, "rating"), "Very Positive - 90%");
         assert_eq!(get(&vars, "review_count"), "1000");
         assert_eq!(get(&vars, "description"), "Line one line two end");
-        assert_eq!(get(&vars, "screenshots"), "01.jpg\n02.png");
+        assert_eq!(get(&vars, "screenshots"), "01.jpg - 02.png");
         assert_eq!(get(&vars, "screenshots_downloaded"), "2/3");
         assert_eq!(
             get(&vars, "screenshot_failures"),
@@ -445,9 +458,9 @@ mod tests {
         assert_eq!(get(&vars, "dev_link"), "https://dev.example/");
         assert_eq!(
             get(&vars, "dev_links"),
-            "[URL='https://dev.example/']dev.example[/URL] - \
-             [URL='https://www.patreon.com/dev']patreon.com[/URL] - \
-             [URL='https://x.com/dev']x.com[/URL]"
+            "[URL='https://dev.example/']Dev[/URL] - \
+             [URL='https://www.patreon.com/dev']Patreon[/URL] - \
+             [URL='https://x.com/dev']X[/URL]"
         );
         assert_eq!(get(&vars, "version"), "v2.3");
         assert_eq!(get(&vars, "censored"), "No");
@@ -470,10 +483,10 @@ mod tests {
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
         assert_eq!(
             get(&vars, "dev_links"),
-            "[URL='https://scarletpaper.itch.io/']itch.io[/URL] - \
-             [URL='https://www.patreon.com/a']patreon.com[/URL] - \
-             [URL='https://ci-en.dlsite.com/creator/1']dlsite.com[/URL] - \
-             [URL='https://example.co.jp/x']example.co.jp[/URL]"
+            "[URL='https://scarletpaper.itch.io/']Itch[/URL] - \
+             [URL='https://www.patreon.com/a']Patreon[/URL] - \
+             [URL='https://ci-en.dlsite.com/creator/1']DLsite[/URL] - \
+             [URL='https://example.co.jp/x']Example[/URL]"
         );
         let one = Url::parse("https://valvesoftware.com/").unwrap();
         g.developer_link = None;
@@ -481,7 +494,7 @@ mod tests {
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
         assert_eq!(
             get(&vars, "dev_links"),
-            "[URL='https://valvesoftware.com/']valvesoftware.com[/URL]"
+            "[URL='https://valvesoftware.com/']Valvesoftware[/URL]"
         );
     }
 
@@ -492,27 +505,27 @@ mod tests {
         g.publisher_link = Url::parse("https://kagura.com/").ok();
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
         assert_eq!(
-            get(&vars, "publishers"),
-            "\n[b]Publishers[/b]: Kagura - [url=\"https://kagura.com/\"]website[/url]"
+            get(&vars, "publisher"),
+            "\n[b]Publisher[/b]: Kagura - [url=\"https://kagura.com/\"]Kagura[/url]"
         );
         assert_eq!(
             get(&vars, "pub_link"),
-            "[url=\"https://kagura.com/\"]website[/url]"
+            "[url=\"https://kagura.com/\"]Kagura[/url]"
         );
 
         g.publisher_link = None;
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
-        assert_eq!(get(&vars, "publishers"), "\n[b]Publishers[/b]: Kagura");
+        assert_eq!(get(&vars, "publisher"), "\n[b]Publisher[/b]: Kagura");
         assert_eq!(get(&vars, "pub_link"), "N/A");
 
         g.publisher = None;
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
-        assert_eq!(get(&vars, "publishers"), "", "no publisher, no line");
+        assert_eq!(get(&vars, "publisher"), "", "no publisher, no line");
 
         g.publisher = Some("Kagura".into());
         g.store = Store::Itch;
         let vars = variables(&g, &DownloadOutcome::default(), UNIX_EPOCH);
-        assert_eq!(get(&vars, "publishers"), "", "Steam only");
+        assert_eq!(get(&vars, "publisher"), "", "Steam only");
     }
 
     #[test]
