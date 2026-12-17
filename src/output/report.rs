@@ -271,20 +271,17 @@ pub fn variables(
     ]
 }
 
-/// `YYYY-MM-DD HH:MM:SS UTC`. UTC is used because the local time zone is not
+/// `YYYY-MM-DD`. UTC is used because the local time zone is not
 /// available without extra dependencies.
 pub fn format_utc(time: SystemTime) -> String {
     let secs = time
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
-    let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+
+    let days = secs.div_euclid(86_400);
     let (year, month, day) = civil_from_days(days);
-    format!(
-        "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02} UTC",
-        rest / 3600,
-        rest % 3600 / 60,
-        rest % 60
-    )
+
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// Days since 1970-01-01 to (year, month, day); Howard Hinnant's civil-date algorithm.

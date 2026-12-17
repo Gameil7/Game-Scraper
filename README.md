@@ -87,9 +87,9 @@ Store: Steam
 Store URL: https://store.steampowered.com/app/1/
 Game ID: 1
 Developer: Example Studio
-Developer Link: N/A
-Developer Links: N/A
-[b]Publishers[/b]: Example Publishing - [url="https://example.com/"]website[/url]
+Developer Link: Developer
+Developer Links: Dev Links
+Publishers: Publisher
 Version: v1.0
 Censored: No
 Release Date: 2011-04-18
@@ -142,7 +142,6 @@ names are left as written so typos are easy to spot.
 | `{pub_link}` | The publisher's website (Steam's `website`) as `[url="site"]website[/url]` |
 | `{dev_links}` | All developer links as `[URL='link']site[/URL]`, one per website, separated by ` - `: the store page first, then extras (Patreon, X, ci-en, Gumroad, ...) |
 | `{version}` | Game version; `v1.0` when the store gives none |
-| `{censored}` | `Yes` for DLsite, `No` for Steam and itch.io |
 | `{release_date}` | ISO date, `YYYY-MM-DD` |
 | `{price}` `{rating}` `{review_count}` | As shown by the store |
 | `{genres}` `{tags}` `{languages}` `{platforms}` | Comma-separated lists |

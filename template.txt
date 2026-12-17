@@ -10,7 +10,6 @@ Developer: {developer}
 Developer Link: {dev_link}
 Developer Links: {dev_links}{publishers}
 Version: {version}
-Censored: {censored}
 Release Date: {release_date}
 Price: {price}
 Genres: {genres}
