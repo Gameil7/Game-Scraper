@@ -40,7 +40,16 @@ enum UpdateUi {
     Checking,
     UpToDate,
     Failed,
-    Available(String),
+    Available {
+        version: String,
+        /// This system's program on the release; `None` falls back to the releases page.
+        url: Option<String>,
+    },
+    /// Downloading and installing the new version.
+    Updating,
+    UpdateFailed,
+    /// Installed, but the new version could not be started automatically.
+    Updated,
 }
 
 pub struct MainWindow {
@@ -78,6 +87,7 @@ fn starts_new_step(event: &ScrapeEvent) -> bool {
 
 impl MainWindow {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        update::remove_old_version();
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(URL_PLACEHOLDER));
         let subscription = cx.subscribe_in(&input, window, Self::on_input_event);
         input.update(cx, |state, cx| state.focus(window, cx));
@@ -147,8 +157,14 @@ impl MainWindow {
         self.update_checking = false;
         let manual = std::mem::take(&mut self.update_manual);
         match result {
-            Ok(UpdateStatus::Available { version }) => {
-                self.update = UpdateUi::Available(version);
+            Ok(UpdateStatus::Available {
+                version,
+                download_url,
+            }) => {
+                self.update = UpdateUi::Available {
+                    version,
+                    url: download_url,
+                };
                 self.update_reset = None;
             }
             Ok(UpdateStatus::UpToDate) => self.show_update_message(UpdateUi::UpToDate, manual, cx),
@@ -179,15 +195,48 @@ impl MainWindow {
     }
 
     fn on_version_click(&mut self, cx: &mut Context<Self>) {
-        match &self.update {
-            UpdateUi::Checking => {}
-            UpdateUi::Available(_) => {
+        match self.update.clone() {
+            UpdateUi::Checking | UpdateUi::Updating | UpdateUi::Updated => {}
+            UpdateUi::Available { url: Some(url), .. } => self.start_update(url, cx),
+            UpdateUi::Available { url: None, .. } | UpdateUi::UpdateFailed => {
                 if let Err(err) = output::open_url(update::RELEASES_URL) {
                     eprintln!("{}: {err}", crate::app::APP_NAME);
                 }
             }
             _ => self.check_for_update(true, cx),
         }
+    }
+
+    /// Downloads the new version, swaps it in and restarts. A running scrape
+    /// is cancelled cleanly by the quit handler.
+    fn start_update(&mut self, url: String, cx: &mut Context<Self>) {
+        self.update = UpdateUi::Updating;
+        self.update_task = Some(cx.spawn(async move |this, cx| {
+            let installed = update::install(&url).await;
+            let started = match &installed {
+                Ok(exe) => update::restart(exe),
+                Err(err) => Err(err.clone()),
+            };
+            this.update(cx, |this, cx| {
+                match (installed, started) {
+                    (Ok(_), Ok(())) => {
+                        cx.quit();
+                        return;
+                    }
+                    (Ok(_), Err(err)) => {
+                        eprintln!("{}: {err}", crate::app::APP_NAME);
+                        this.update = UpdateUi::Updated;
+                    }
+                    (Err(err), _) => {
+                        eprintln!("{}: update failed: {err}", crate::app::APP_NAME);
+                        this.update = UpdateUi::UpdateFailed;
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        }));
+        cx.notify();
     }
 
     /// The version label in the header, left of the close button: it checks for updates
@@ -202,8 +251,20 @@ impl MainWindow {
                 theme.muted_foreground,
             ),
             UpdateUi::Failed => ("Could not check for updates".to_owned(), theme.warning),
-            UpdateUi::Available(v) => (
-                format!("Update available (v{v}) - click to download"),
+            UpdateUi::Available { version, url } => (
+                format!(
+                    "Update available (v{version}) - click to {}",
+                    if url.is_some() { "install" } else { "download" }
+                ),
+                theme.success,
+            ),
+            UpdateUi::Updating => ("Downloading update...".to_owned(), theme.muted_foreground),
+            UpdateUi::UpdateFailed => (
+                "Update failed - click to open the download page".to_owned(),
+                theme.warning,
+            ),
+            UpdateUi::Updated => (
+                "Update installed - please restart".to_owned(),
                 theme.success,
             ),
         };

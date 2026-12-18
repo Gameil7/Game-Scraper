@@ -17,7 +17,15 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// Minimum time between the start of two requests.
 const MIN_REQUEST_INTERVAL: Duration = Duration::from_millis(1000);
 const MAX_REDIRECTS: usize = 5;
+/// Total time allowed for one program download.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 pub const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
+
+/// GitHub release downloads are served from github.com and redirect to its CDN.
+fn is_github_download_host(url: &Url) -> bool {
+    url.host_str()
+        .is_some_and(|host| host == "github.com" || host.ends_with(".githubusercontent.com"))
+}
 
 /// A downloaded game page. The fields are read by the store extractors added in later stages.
 #[derive(Clone, Debug)]
@@ -79,7 +87,10 @@ impl HttpClient {
                 .is_some_and(|from| from.host_str() == attempt.url().host_str());
             if attempt.previous().len() >= MAX_REDIRECTS {
                 attempt.error("too many redirects")
-            } else if same_host || detect_url(attempt.url().as_str()).store().is_some() {
+            } else if same_host
+                || detect_url(attempt.url().as_str()).store().is_some()
+                || is_github_download_host(attempt.url())
+            {
                 attempt.follow()
             } else {
                 attempt.stop()
@@ -114,6 +125,57 @@ impl HttpClient {
             }
         }
         *last = Some(Instant::now());
+    }
+
+    /// Downloads a file to `dest` (through `dest` + `.part`, so a failed download
+    /// never leaves a half-written file under the final name).
+    pub async fn get_file(
+        &self,
+        url: &Url,
+        dest: &std::path::Path,
+        max_bytes: u64,
+    ) -> Result<(), ScrapeError> {
+        self.throttle(self.min_interval).await;
+        let mut response = self
+            .client
+            .get(url.clone())
+            .timeout(DOWNLOAD_TIMEOUT)
+            .send()
+            .await?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(ScrapeError::HttpStatus {
+                status: status.as_u16(),
+                url: url.to_string(),
+            });
+        }
+        let too_large = ScrapeError::ResponseTooLarge {
+            limit_bytes: usize::try_from(max_bytes).unwrap_or(usize::MAX),
+        };
+        if response.content_length().is_some_and(|len| len > max_bytes) {
+            return Err(too_large);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            if (bytes.len() + chunk.len()) as u64 > max_bytes {
+                return Err(too_large);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        let mut partial = dest.as_os_str().to_owned();
+        partial.push(".part");
+        let partial = std::path::PathBuf::from(partial);
+        let io_error = |action: &str, path: &std::path::Path, e: std::io::Error| {
+            ScrapeError::Io(format!("could not {action} {}: {e}", path.display()))
+        };
+        tokio::fs::write(&partial, &bytes)
+            .await
+            .map_err(|e| io_error("write", &partial, e))?;
+        if let Err(e) = tokio::fs::rename(&partial, dest).await {
+            let _ = tokio::fs::remove_file(&partial).await;
+            return Err(io_error("save", dest, e));
+        }
+        Ok(())
     }
 
     /// Fetches a public page as text. Non-2xx statuses are errors.

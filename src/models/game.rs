@@ -48,6 +48,7 @@ pub struct GameInfo {
     /// Price as the store displays it, including currency.
     pub price: Option<String>,
     pub short_description: Option<String>,
+    pub dev_notes: Option<String>,
     pub genres: Vec<String>,
     pub tags: Vec<String>,
     pub supported_languages: Vec<String>,
@@ -82,6 +83,7 @@ impl GameInfo {
             release_date: None,
             price: None,
             short_description: None,
+            dev_notes: None,
             genres: Vec::new(),
             tags: Vec::new(),
             supported_languages: Vec::new(),

@@ -54,6 +54,22 @@ pub async fn fetch_text(url: &str) -> Result<String, ScrapeError> {
         .map_err(|e| ScrapeError::Setup(e.to_string()))?
 }
 
+/// Downloads `url` to `dest` on the background runtime (used by the updater).
+pub async fn download_file(
+    url: &str,
+    dest: std::path::PathBuf,
+    max_bytes: u64,
+) -> Result<(), ScrapeError> {
+    let url = reqwest::Url::parse(url).map_err(|e| ScrapeError::Setup(format!("bad URL: {e}")))?;
+    let service = service()?;
+    let http = Arc::clone(&service.http);
+    service
+        .runtime
+        .spawn(async move { http.get_file(&url, &dest, max_bytes).await })
+        .await
+        .map_err(|e| ScrapeError::Setup(e.to_string()))?
+}
+
 /// Starts scraping `game` on the background runtime and returns immediately.
 ///
 /// Progress arrives on the returned receiver, and the returned control cancels

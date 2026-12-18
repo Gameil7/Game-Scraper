@@ -14,7 +14,7 @@ pub mod steam;
 pub use common::{GameRef, UrlError, detect_url};
 pub use control::{ExistingChoice, ScrapeControl};
 pub use error::ScrapeError;
-pub use service::{fetch_text, start};
+pub use service::{download_file, fetch_text, start};
 
 use reqwest::Url;
 

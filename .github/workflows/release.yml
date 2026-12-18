@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux, os: ubuntu-latest, binary: game-scraper, archive: tar.gz }
-          - { name: Windows, os: windows-latest, binary: game-scraper.exe, archive: zip }
+          - { name: Linux, os: ubuntu-latest, binary: Game-Scraper-Linux, artifact: GameScraper-Linux }
+          - { name: Windows, os: windows-latest, binary: Game-Scraper-Win.exe, artifact: GameScraper-Win }
     steps:
       - uses: actions/checkout@v6
       - name: Install Linux libraries
@@ -29,9 +29,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
 
+      - name: Rename executable (Linux)
+        if: runner.os == 'Linux'
+        run: mv target/release/game-scraper target/release/${{ matrix.binary }}
+      - name: Rename executable (Windows)
+        if: runner.os == 'Windows'
+        run: Move-Item target/release/game-scraper.exe target/release/${{ matrix.binary }}
+
       - uses: actions/upload-artifact@v6
         with:
-          name: game-scraper-${{ matrix.name }}
+          name: ${{ matrix.artifact }}
           path: target/release/${{ matrix.binary }}
           if-no-files-found: error
 

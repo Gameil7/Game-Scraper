@@ -79,6 +79,15 @@ fn reply_for(path: &str, port: u16) -> Reply {
         "/c.gif" => image("image/gif", samples::gif()),
         "/d.webp" => image("image/webp", samples::webp()),
         "/octet.png" => image("application/octet-stream", samples::png()),
+        "/program.bin" => image("application/octet-stream", {
+            let mut bytes = if cfg!(windows) {
+                b"MZ".to_vec()
+            } else {
+                b"\x7FELF".to_vec()
+            };
+            bytes.extend_from_slice(b" new program");
+            bytes
+        }),
         "/latest.json" => image(
             "application/json",
             br#"{"tag_name":"v99.0.0","name":"Game Scraper 99"}"#.to_vec(),

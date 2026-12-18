@@ -34,7 +34,7 @@ The program creates its `Scrapped` output folder next to itself, so put it somew
 
 |  Steam | DLsite | itch.io |
 |  :---: | :---: | :---: |
-| <img src="docs/screenshots/steam.png" width="220"> | <img src="docs/screenshots/dlsite.png" width="220"> | <img src="docs/screenshots/itch.png" width="220"> |
+| <img src="docs/screenshots/steam.png" width="250"> | <img src="docs/screenshots/dlsite.png" width="250"> | <img src="docs/screenshots/itch.png" width="250"> |
 
 The store is detected as you type, and its logo appears as a subtle watermark.
 
@@ -146,6 +146,7 @@ names are left as written so typos are easy to spot.
 | `{price}` `{rating}` `{review_count}` | As shown by the store |
 | `{genres}` `{tags}` `{languages}` `{platforms}` | Comma-separated lists |
 | `{description}` | Short description |
+| `{dev_notes}` | Notes provided by developer. |
 | `{screenshots}` `{screenshots_downloaded}` `{screenshot_failures}` | Saved files, count, failures |
 | `{date_scraped}` `{scrape_status}` | UTC time and how the run ended (including cover/screenshot warnings) |
 
