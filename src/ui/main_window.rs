@@ -80,6 +80,7 @@ fn starts_new_step(event: &ScrapeEvent) -> bool {
         event,
         ScrapeEvent::ExtractingInformation
             | ScrapeEvent::DownloadingScreenshots { .. }
+            | ScrapeEvent::DownloadingDevMedia { .. }
             | ScrapeEvent::SavingInformation(_)
             | ScrapeEvent::ScrapeCompleted { .. }
     )
@@ -559,6 +560,7 @@ impl MainWindow {
                             step,
                             self.session.step_state(step),
                             self.session.step_detail(step),
+                            self.session.step_progress(step),
                             cx,
                         )
                     })),

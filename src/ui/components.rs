@@ -1,6 +1,8 @@
 //! Reusable UI building blocks shared across views.
 
-use gpui_kit::component::{ActiveTheme, Icon, IconName, Sizable, h_flex, label::Label};
+use gpui_kit::component::progress::Progress;
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{ActiveTheme, Icon, IconName, Sizable, h_flex, label::Label, v_flex};
 use gpui_kit::{App, Hsla, IntoElement, ParentElement, SharedString, Styled, div, px};
 
 use crate::models::{Step, StepState};
@@ -43,7 +45,18 @@ fn indicator(state: StepState, cx: &App) -> (gpui_kit::AnyElement, Hsla, Option<
             None,
         ),
         StepState::Running => (
-            icon(IconName::LoaderCircle, theme.primary),
+            div()
+                .size(px(16.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    Spinner::new()
+                        .icon(IconName::LoaderCircle)
+                        .small()
+                        .color(theme.primary),
+                )
+                .into_any_element(),
             theme.foreground,
             Some("Running"),
         ),
@@ -74,24 +87,39 @@ pub fn activity_row(
     step: Step,
     state: StepState,
     detail: Option<String>,
+    progress: Option<f32>,
     cx: &App,
 ) -> impl IntoElement {
     let (icon, text_color, note) = indicator(state, cx);
-    h_flex()
-        .items_center()
-        .gap(px(12.0))
-        .py(px(6.0))
-        .child(icon)
+    // The bar only shows while the step runs; the row keeps its height otherwise.
+    let bar = progress
+        .filter(|_| state == StepState::Running)
+        .map(|share| {
+            div().pl(px(28.0)).pb(px(4.0)).child(
+                Progress::new(SharedString::from(format!("progress-{}", step.label())))
+                    .value(share * 100.0)
+                    .color(cx.theme().primary),
+            )
+        });
+    v_flex()
         .child(
-            div()
-                .flex_1()
-                .text_color(text_color)
-                .child(Label::new(step.label())),
+            h_flex()
+                .items_center()
+                .gap(px(12.0))
+                .py(px(6.0))
+                .child(icon)
+                .child(
+                    div()
+                        .flex_1()
+                        .text_color(text_color)
+                        .child(Label::new(step.label())),
+                )
+                .children(detail.or(note.map(str::to_owned)).map(|text| {
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(SharedString::from(text))
+                })),
         )
-        .children(detail.or(note.map(str::to_owned)).map(|text| {
-            div()
-                .text_xs()
-                .text_color(cx.theme().muted_foreground)
-                .child(SharedString::from(text))
-        }))
+        .children(bar)
 }

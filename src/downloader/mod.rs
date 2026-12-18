@@ -193,7 +193,13 @@ pub async fn download_dev_media(
     game_dir: &Path,
     limits: &ImageLimits,
     outcome: &mut DownloadOutcome,
+    events: &EventSender,
 ) {
+    if urls.is_empty() {
+        return;
+    }
+    let total = urls.len();
+    events.send(ScrapeEvent::DownloadingDevMedia { total });
     let limits = ImageLimits {
         max_bytes: limits.max_bytes.saturating_mul(4),
         timeout: limits.timeout.saturating_mul(4),
@@ -202,11 +208,27 @@ pub async fn download_dev_media(
     for (i, url) in urls.iter().enumerate() {
         let number = i + 1;
         let stem = format!("{DEV_MEDIA_PREFIX}{number}");
+        events.send(ScrapeEvent::DevMediaStarted {
+            index: number,
+            total,
+        });
         match save_media(http, url, game_dir, &stem, &limits, true).await {
-            Ok(path) => outcome.dev_media.push(path),
-            Err(error) => outcome
-                .dev_media_failures
-                .push(format!("#{number} {error}")),
+            Ok(path) => {
+                outcome.dev_media.push(path);
+                events.send(ScrapeEvent::DevMediaDownloaded {
+                    downloaded: outcome.dev_media.len(),
+                    total,
+                });
+            }
+            Err(error) => {
+                outcome
+                    .dev_media_failures
+                    .push(format!("#{number} {error}"));
+                events.send(ScrapeEvent::DevMediaFailed {
+                    failed: outcome.dev_media_failures.len(),
+                    total,
+                });
+            }
         }
     }
 }
@@ -384,7 +406,8 @@ mod tests {
             server.url("/c.gif"),
         ];
         let mut outcome = DownloadOutcome::default();
-        download_dev_media(&http(), &urls, dir.path(), &limits(), &mut outcome).await;
+        let (tx, _rx) = channel();
+        download_dev_media(&http(), &urls, dir.path(), &limits(), &mut outcome, &tx).await;
 
         assert_eq!(
             files_in(&dir.path().join("Screenshots")),

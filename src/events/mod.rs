@@ -58,6 +58,23 @@ pub enum ScrapeEvent {
         failed: usize,
         total: usize,
     },
+    /// `total` developer images/videos (from the game's long description) are about to be downloaded.
+    DownloadingDevMedia {
+        total: usize,
+    },
+    /// Developer media number `index` (1-based) of `total` is now downloading.
+    DevMediaStarted {
+        index: usize,
+        total: usize,
+    },
+    DevMediaDownloaded {
+        downloaded: usize,
+        total: usize,
+    },
+    DevMediaFailed {
+        failed: usize,
+        total: usize,
+    },
     /// The information file is being written, using the given template.
     SavingInformation(TemplateSource),
     /// A folder for this game already exists. The run now waits for the

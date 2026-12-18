@@ -34,7 +34,7 @@ The program creates its `Scrapped` output folder next to itself, so put it somew
 
 |  Steam | DLsite | itch.io |
 |  :---: | :---: | :---: |
-| <img src="docs/screenshots/steam.png" width="250"> | <img src="docs/screenshots/dlsite.png" width="250"> | <img src="docs/screenshots/itch.png" width="250"> |
+| <img src="docs/screenshots/steam.png" width="350"> | <img src="docs/screenshots/dlsite.png" width="350"> | <img src="docs/screenshots/itch.png" width="350"> |
 
 The store is detected as you type, and its logo appears as a subtle watermark.
 
@@ -51,7 +51,7 @@ The store is detected as you type, and its logo appears as a subtle watermark.
 - **Editable output template** (`template.txt`, see below). The saving step tells you whether your template
   or the built-in default was used.
 - **Update check**: click the version in the header to check GitHub for a newer release; the app also checks
-  a few seconds after start. An available update turns the label green and opens the releases page when clicked.
+  a few seconds after start. An available update turns the label green and one click updates the app in place.
 - **Gentle on the stores**: one game at a time, a pause between requests, timeouts and size limits.
   No logins, CAPTCHAs, age gates or proxies are used or bypassed; restricted pages are reported, not scraped.
 - **Safe file handling**: folder and file names are sanitised for Windows and Linux, files are written

@@ -54,6 +54,7 @@ pub struct ScrapeSession {
     phase: Phase,
     steps: [StepState; Step::ALL.len()],
     screenshots: Option<ScreenshotProgress>,
+    dev_media: Option<ScreenshotProgress>,
     output_dir: Option<PathBuf>,
     error: Option<String>,
     existing: Option<ExistingFolder>,
@@ -69,6 +70,7 @@ impl Default for ScrapeSession {
             phase: Phase::Idle,
             steps: [StepState::Pending; Step::ALL.len()],
             screenshots: None,
+            dev_media: None,
             output_dir: None,
             error: None,
             existing: None,
@@ -107,17 +109,34 @@ impl ScrapeSession {
                 }
             });
         }
-        let (Step::DownloadingScreenshots, Some(p)) = (step, self.screenshots) else {
-            return None;
-        };
+        let p = self.progress_of(step)?;
         let mut text = format!("{}/{}", p.downloaded, p.total);
         if p.failed > 0 {
             text.push_str(&format!(" ({} failed)", p.failed));
         }
         if let Some(current) = p.current {
-            text.push_str(&format!(" · image {current}"));
+            let unit = if step == Step::DownloadingDevImages {
+                "file"
+            } else {
+                "image"
+            };
+            text.push_str(&format!(" · {unit} {current}"));
         }
         Some(text)
+    }
+
+    fn progress_of(&self, step: Step) -> Option<ScreenshotProgress> {
+        match step {
+            Step::DownloadingScreenshots => self.screenshots,
+            Step::DownloadingDevImages => self.dev_media,
+            _ => None,
+        }
+    }
+
+    /// Share of a download step that is done (0.0 to 1.0), counting failed files as handled.
+    pub fn step_progress(&self, step: Step) -> Option<f32> {
+        let p = self.progress_of(step)?;
+        (p.total > 0).then(|| ((p.downloaded + p.failed) as f32 / p.total as f32).min(1.0))
     }
 
     pub fn output_dir(&self) -> Option<&PathBuf> {
@@ -224,6 +243,27 @@ impl ScrapeSession {
                     current: None,
                 });
             }
+            ScrapeEvent::DownloadingDevMedia { total } => {
+                self.enter(Step::DownloadingDevImages);
+                self.dev_media = Some(ScreenshotProgress {
+                    total: *total,
+                    ..Default::default()
+                });
+            }
+            ScrapeEvent::DevMediaStarted { index, total } => {
+                let p = self.dev_progress(*total);
+                p.current = Some(*index);
+            }
+            ScrapeEvent::DevMediaDownloaded { downloaded, total } => {
+                let p = self.dev_progress(*total);
+                p.downloaded = *downloaded;
+                p.current = None;
+            }
+            ScrapeEvent::DevMediaFailed { failed, total } => {
+                let p = self.dev_progress(*total);
+                p.failed = *failed;
+                p.current = None;
+            }
             ScrapeEvent::SavingInformation(source) => {
                 self.template = Some(*source);
                 self.enter(Step::SavingInfo)
@@ -288,6 +328,13 @@ impl ScrapeSession {
         })
     }
 
+    fn dev_progress(&mut self, total: usize) -> &mut ScreenshotProgress {
+        self.dev_media.get_or_insert(ScreenshotProgress {
+            total,
+            ..Default::default()
+        })
+    }
+
     fn set(&mut self, step: Step, state: StepState) {
         self.steps[step.index()] = state;
     }
@@ -303,6 +350,37 @@ mod tests {
             store: Store::Steam,
             url: "https://x".into(),
         }
+    }
+
+    #[test]
+    fn dev_media_step_tracks_progress() {
+        let mut s = running();
+        s.apply(&ScrapeEvent::DownloadingDevMedia { total: 4 });
+        assert_eq!(s.step_state(Step::DownloadingDevImages), StepState::Running);
+        assert_eq!(s.step_progress(Step::DownloadingDevImages), Some(0.0));
+        s.apply(&ScrapeEvent::DevMediaStarted { index: 1, total: 4 });
+        assert_eq!(
+            s.step_detail(Step::DownloadingDevImages).as_deref(),
+            Some("0/4 · file 1")
+        );
+        s.apply(&ScrapeEvent::DevMediaDownloaded {
+            downloaded: 1,
+            total: 4,
+        });
+        s.apply(&ScrapeEvent::DevMediaFailed {
+            failed: 1,
+            total: 4,
+        });
+        assert_eq!(s.step_progress(Step::DownloadingDevImages), Some(0.5));
+        assert_eq!(
+            s.step_detail(Step::DownloadingDevImages).as_deref(),
+            Some("1/4 (1 failed)")
+        );
+        s.apply(&ScrapeEvent::SavingInformation(TemplateSource::Default));
+        assert_eq!(
+            s.step_state(Step::DownloadingDevImages),
+            StepState::Completed
+        );
     }
 
     fn running() -> ScrapeSession {
@@ -381,7 +459,13 @@ mod tests {
         assert!(
             Step::ALL
                 .iter()
+                .filter(|st| **st != Step::DownloadingDevImages)
                 .all(|st| s.step_state(*st) == StepState::Completed)
+        );
+        assert_eq!(
+            s.step_state(Step::DownloadingDevImages),
+            StepState::Pending,
+            "games without developer media never show that step"
         );
         assert_eq!(s.output_dir(), Some(&PathBuf::from("/tmp/out")));
         assert!(s.begin(), "a finished run can be restarted");

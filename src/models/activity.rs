@@ -5,17 +5,19 @@ pub enum Step {
     AccessingPage,
     ExtractingInfo,
     DownloadingScreenshots,
+    DownloadingDevImages,
     SavingInfo,
     Completed,
 }
 
 impl Step {
     /// All steps in display order.
-    pub const ALL: [Step; 6] = [
+    pub const ALL: [Step; 7] = [
         Step::Waiting,
         Step::AccessingPage,
         Step::ExtractingInfo,
         Step::DownloadingScreenshots,
+        Step::DownloadingDevImages,
         Step::SavingInfo,
         Step::Completed,
     ];
@@ -26,6 +28,7 @@ impl Step {
             Step::AccessingPage => "Accessing game page",
             Step::ExtractingInfo => "Extracting game information",
             Step::DownloadingScreenshots => "Downloading screenshots",
+            Step::DownloadingDevImages => "Downloading developer images",
             Step::SavingInfo => "Saving game information",
             Step::Completed => "Completed",
         }
