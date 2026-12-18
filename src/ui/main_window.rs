@@ -11,7 +11,7 @@ use gpui_kit::{
     WindowControlArea, div, px,
 };
 
-use crate::app::APP_VERSION;
+use crate::app::{APP_AUTHOR, APP_VERSION};
 use crate::update::{self, UpdateStatus};
 use std::time::Duration;
 
@@ -354,8 +354,8 @@ impl MainWindow {
             .w(px(48.0))
             .h_full()
             .text_color(theme.muted_foreground)
-            .hover(|style| style.bg(theme.danger).text_color(theme.danger_foreground))
-            .child(Icon::new(IconName::WindowClose).size_4())
+            .hover(|style| style.bg(theme.danger_foreground))
+            .child(Icon::new(IconName::WindowClose).size_5())
             .on_click(|_, window, _| window.remove_window());
 
         h_flex()
@@ -379,9 +379,16 @@ impl MainWindow {
                     .px(px(24.0))
                     .child(
                         div()
-                            .text_size(px(20.0))
+                            .text_size(px(24.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child("Scrape Game Info"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(theme.muted_foreground)
+                            .mt(px(8.0))
+                            .child(format!("by {APP_AUTHOR}")),
                     ),
             )
             .child(version)

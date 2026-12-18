@@ -10,6 +10,7 @@ use crate::ui::main_window::MainWindow;
 
 /// Application name shown in the window title.
 pub const APP_NAME: &str = "Game Scraper";
+pub const APP_AUTHOR: &str = "Gameil";
 
 /// Application version, taken from `Cargo.toml` at compile time.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");

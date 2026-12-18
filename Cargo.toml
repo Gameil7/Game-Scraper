@@ -1,11 +1,12 @@
 [package]
 name = "game-scraper"
-version = "0.6.8"
+version = "0.6.9"
 edition = "2024"
 description = "Desktop tool that scrapes a single game page from Steam, DLsite or itch.io"
 publish = false
 license = "MIT"
 readme = "README.md"
+authors = ["Gameil"]
 
 [dependencies]
 gpui-kit = "=0.11.0"

@@ -32,9 +32,9 @@ The program creates its `Scrapped` output folder next to itself, so put it somew
 
 ## Screenshots
 
-| Start | Steam | DLsite | itch.io |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/start.png" width="220"> | <img src="docs/screenshots/steam.png" width="220"> | <img src="docs/screenshots/dlsite.png" width="220"> | <img src="docs/screenshots/itch.png" width="220"> |
+|  Steam | DLsite | itch.io |
+|  :---: | :---: | :---: |
+| <img src="docs/screenshots/steam.png" width="220"> | <img src="docs/screenshots/dlsite.png" width="220"> | <img src="docs/screenshots/itch.png" width="220"> |
 
 The store is detected as you type, and its logo appears as a subtle watermark.
 
