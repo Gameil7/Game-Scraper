@@ -42,6 +42,10 @@ pub struct DownloadOutcome {
     pub cover: Option<PathBuf>,
     /// Why the cover could not be saved (a game without a cover is not a failure).
     pub cover_failure: Option<String>,
+    /// Developer media saved as `dev_img_<n>.<ext>` (`[dev_img_<n>]` in the text).
+    pub dev_media: Vec<PathBuf>,
+    /// Developer media that could not be saved, as `#<n> <reason>`.
+    pub dev_media_failures: Vec<String>,
 }
 
 /// Removes duplicates (ignoring `#fragments`) and keeps the original order.
@@ -113,10 +117,58 @@ async fn download_one(
 /// Base name of the cover image (`cover.jpg`, ...), saved in the screenshots folder.
 pub const COVER_NAME: &str = "cover";
 
+/// Base name of developer media (`dev_img_1.avif`, ...), saved in the screenshots folder.
+pub const DEV_MEDIA_PREFIX: &str = "dev_img_";
+
+/// Downloads one file to `<game_dir>/Screenshots/<stem>.<ext>` (the folder is
+/// created if there were none). Existing files are never overwritten.
+async fn save_media(
+    http: &HttpClient,
+    url: &Url,
+    game_dir: &Path,
+    stem: &str,
+    limits: &ImageLimits,
+    allow_video: bool,
+) -> Result<PathBuf, ScrapeError> {
+    check_game_dir(game_dir)?;
+    check_url(url)?;
+    let (response, format) = if allow_video {
+        let response = http.get_media(url, limits).await?;
+        let format = image::validate_media(&response.bytes).map_err(ScrapeError::InvalidImage)?;
+        (response, format)
+    } else {
+        let response = http.get_image(url, limits).await?;
+        let format = image::validate(&response.bytes).map_err(ScrapeError::InvalidImage)?;
+        (response, format)
+    };
+    let name = format!("{stem}.{}", format.extension());
+    let folder = game_dir.join(SCREENSHOT_DIR);
+    match tokio::fs::create_dir(&folder).await {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && folder.is_dir() => {}
+        Err(e) => return Err(io_error("create", &folder, e)),
+    }
+    let target = folder.join(&name);
+    if target.exists() {
+        return Err(ScrapeError::Io(format!(
+            "{} already exists",
+            target.display()
+        )));
+    }
+    let partial = folder.join(format!("{name}.part"));
+    if let Err(e) = tokio::fs::write(&partial, &response.bytes).await {
+        return Err(io_error("write", &partial, e));
+    }
+    if let Err(e) = tokio::fs::rename(&partial, &target).await {
+        let _ = tokio::fs::remove_file(&partial).await;
+        return Err(io_error("save", &target, e));
+    }
+    Ok(target)
+}
+
 /// Downloads the cover image to `<game_dir>/Screenshots/cover.<ext>`, next to
-/// the screenshots (the folder is created if there were none), and records the
-/// result in `outcome`. A failure is kept in the outcome (and shown in the
-/// info file's status) but never fails the scrape.
+/// the screenshots, and records the result in `outcome`. A failure is kept in
+/// the outcome (and shown in the info file's status) but never fails the scrape.
 pub async fn download_cover(
     http: &HttpClient,
     url: Option<&Url>,
@@ -125,39 +177,37 @@ pub async fn download_cover(
     outcome: &mut DownloadOutcome,
 ) {
     let Some(url) = url else { return };
-    let result = async {
-        check_game_dir(game_dir)?;
-        check_url(url)?;
-        let response = http.get_image(url, limits).await?;
-        let format = image::validate(&response.bytes).map_err(ScrapeError::InvalidImage)?;
-        let name = format!("{COVER_NAME}.{}", format.extension());
-        let folder = game_dir.join(SCREENSHOT_DIR);
-        match tokio::fs::create_dir(&folder).await {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && folder.is_dir() => {}
-            Err(e) => return Err(io_error("create", &folder, e)),
-        }
-        let target = folder.join(&name);
-        if target.exists() {
-            return Err(ScrapeError::Io(format!(
-                "{} already exists",
-                target.display()
-            )));
-        }
-        let partial = folder.join(format!("{name}.part"));
-        if let Err(e) = tokio::fs::write(&partial, &response.bytes).await {
-            return Err(io_error("write", &partial, e));
-        }
-        if let Err(e) = tokio::fs::rename(&partial, &target).await {
-            let _ = tokio::fs::remove_file(&partial).await;
-            return Err(io_error("save", &target, e));
-        }
-        Ok(target)
-    }
-    .await;
-    match result {
+    match save_media(http, url, game_dir, COVER_NAME, limits, false).await {
         Ok(path) => outcome.cover = Some(path),
         Err(error) => outcome.cover_failure = Some(error.to_string()),
+    }
+}
+
+/// Downloads the images, GIFs and videos of a store description as
+/// `Screenshots/dev_img_<n>.<ext>`, where `n` is the 1-based position in `urls`
+/// (the number in the text's `[dev_img_<n>]` placeholder). Videos get larger
+/// size and time limits. Failures are collected in `outcome`, never fatal.
+pub async fn download_dev_media(
+    http: &HttpClient,
+    urls: &[Url],
+    game_dir: &Path,
+    limits: &ImageLimits,
+    outcome: &mut DownloadOutcome,
+) {
+    let limits = ImageLimits {
+        max_bytes: limits.max_bytes.saturating_mul(4),
+        timeout: limits.timeout.saturating_mul(4),
+        min_interval: limits.min_interval,
+    };
+    for (i, url) in urls.iter().enumerate() {
+        let number = i + 1;
+        let stem = format!("{DEV_MEDIA_PREFIX}{number}");
+        match save_media(http, url, game_dir, &stem, &limits, true).await {
+            Ok(path) => outcome.dev_media.push(path),
+            Err(error) => outcome
+                .dev_media_failures
+                .push(format!("#{number} {error}")),
+        }
     }
 }
 
@@ -321,6 +371,36 @@ mod tests {
                 total: 5
             })
         );
+    }
+
+    #[tokio::test]
+    async fn dev_media_is_saved_by_placeholder_number_including_avif_and_video() {
+        let server = TestServer::start().await;
+        let dir = TempDir::new();
+        let urls = [
+            server.url("/e.avif"),
+            server.url("/missing.png"),
+            server.url("/v.mp4"),
+            server.url("/c.gif"),
+        ];
+        let mut outcome = DownloadOutcome::default();
+        download_dev_media(&http(), &urls, dir.path(), &limits(), &mut outcome).await;
+
+        assert_eq!(
+            files_in(&dir.path().join("Screenshots")),
+            ["dev_img_1.avif", "dev_img_3.mp4", "dev_img_4.gif"]
+        );
+        assert_eq!(outcome.dev_media.len(), 3);
+        assert_eq!(outcome.dev_media_failures.len(), 1);
+        assert!(outcome.dev_media_failures[0].starts_with("#2 "));
+    }
+
+    #[tokio::test]
+    async fn screenshots_still_reject_video() {
+        let server = TestServer::start().await;
+        let dir = TempDir::new();
+        let (result, _) = run(&[server.url("/v.mp4")], dir.path()).await;
+        assert_eq!(result.unwrap().saved.len(), 0);
     }
 
     #[tokio::test]

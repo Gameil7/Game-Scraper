@@ -4,6 +4,7 @@
 //! summary (`appreviews`) and user tags (store page) are optional extras: if
 //! they cannot be fetched, the game is still scraped without them.
 
+mod about;
 mod details;
 mod extras;
 

@@ -60,6 +60,8 @@ async fn fill_folder(
         &mut outcome,
     )
     .await;
+    downloader::download_dev_media(http, &info.about_media, folder.path(), limits, &mut outcome)
+        .await;
     events.send(ScrapeEvent::SavingInformation(source));
     let text = output::render_info(template, info, &outcome, SystemTime::now());
     output::write_info_file(folder, &text).await?;

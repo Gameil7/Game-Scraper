@@ -124,6 +124,11 @@ pub fn build_game(data: &Value, game: &GameRef) -> Result<GameInfo, ScrapeError>
         .and_then(|raw| Url::parse(raw.trim()).ok())
         .filter(|u| matches!(u.scheme(), "http" | "https") && u.has_host());
     info.cover_url = cover_url(data);
+    if let Some(raw) = text(data, "about_the_game") {
+        let about = super::about::parse(&raw);
+        info.about = Some(about.text).filter(|t| !t.is_empty());
+        info.about_media = about.media;
+    }
     for url in screenshot_urls(data) {
         info.add_screenshot(url);
     }

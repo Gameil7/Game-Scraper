@@ -13,7 +13,7 @@ const DEFAULT_VERSION: &str = "1.0";
 
 /// The variable names a template may use; checked by the tests.
 #[cfg(test)]
-pub const VARIABLES: [&str; 25] = [
+pub const VARIABLES: [&str; 26] = [
     "title",
     "store",
     "store_url",
@@ -34,6 +34,7 @@ pub const VARIABLES: [&str; 25] = [
     "rating",
     "review_count",
     "description",
+    "about",
     "screenshots",
     "screenshots_downloaded",
     "screenshot_failures",
@@ -48,6 +49,23 @@ fn line(text: &str) -> String {
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
     cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The long description: line breaks are kept, other control characters are removed.
+fn about_text(info: &GameInfo) -> String {
+    let cleaned: String = info
+        .about
+        .as_deref()
+        .unwrap_or("")
+        .chars()
+        .filter(|c| *c == '\n' || !c.is_control())
+        .collect();
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() {
+        NOT_AVAILABLE.to_owned()
+    } else {
+        cleaned.to_owned()
+    }
 }
 
 fn text_or_na(text: Option<&str>) -> String {
@@ -182,6 +200,12 @@ fn status_text(outcome: &DownloadOutcome) -> String {
             outcome.total
         ));
     }
+    if !outcome.dev_media_failures.is_empty() {
+        warnings.push(format!(
+            "{} developer images could not be downloaded",
+            outcome.dev_media_failures.len()
+        ));
+    }
     if let Some(reason) = &outcome.cover_failure {
         warnings.push(format!(
             "the cover image could not be downloaded ({})",
@@ -263,6 +287,7 @@ pub fn variables(
                 .map_or_else(|| NOT_AVAILABLE.to_owned(), |n| n.to_string()),
         ),
         ("description", text_or_na(info.short_description.as_deref())),
+        ("about", about_text(info)),
         (
             "screenshots",
             if screenshot_names.is_empty() {
@@ -367,6 +392,7 @@ mod tests {
             "rating",
             "review_count",
             "description",
+            "about",
             "screenshots",
             "screenshots_downloaded",
             "screenshot_failures",
@@ -424,6 +450,7 @@ mod tests {
                 url: "https://a/b.png".into(),
                 reason: "HTTP 404".into(),
             }],
+            ..Default::default()
         };
         let vars = variables(&g, &outcome, at(1_700_000_000));
         assert_eq!(get(&vars, "title"), "ポータル２ — Ünïcödé");
@@ -537,6 +564,22 @@ mod tests {
         assert_eq!(
             status_text(&outcome),
             "Completed with warnings: the cover image could not be downloaded (HTTP 404)"
+        );
+    }
+
+    #[test]
+    fn about_keeps_line_breaks_and_media_failures_warn() {
+        let mut g = info();
+        g.about = Some("A\n\n[dev_img_1]\n\nB\u{7}".into());
+        let outcome = DownloadOutcome {
+            dev_media_failures: vec!["#1 HTTP 404".into()],
+            ..Default::default()
+        };
+        let vars = variables(&g, &outcome, SystemTime::UNIX_EPOCH);
+        assert_eq!(get(&vars, "about"), "A\n\n[dev_img_1]\n\nB");
+        assert_eq!(
+            get(&vars, "scrape_status"),
+            "Completed with warnings: 1 developer images could not be downloaded"
         );
     }
 

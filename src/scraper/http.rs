@@ -260,6 +260,12 @@ fn is_image_content_type(content_type: Option<&str>) -> bool {
         || main == "binary/octet-stream"
 }
 
+/// Like [`is_image_content_type`], but video types are allowed too.
+fn is_media_content_type(content_type: Option<&str>) -> bool {
+    is_image_content_type(content_type)
+        || content_type.is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("video/"))
+}
+
 impl HttpClient {
     /// Downloads a file that should be an image, enforcing the limits and
     /// refusing responses that announce a non-image type (such as an HTML page).
@@ -267,6 +273,27 @@ impl HttpClient {
         &self,
         url: &Url,
         limits: &ImageLimits,
+    ) -> Result<ImageResponse, ScrapeError> {
+        self.fetch_file(url, limits, is_image_content_type, "an image")
+            .await
+    }
+
+    /// Like [`get_image`](Self::get_image), but videos are accepted as well.
+    pub async fn get_media(
+        &self,
+        url: &Url,
+        limits: &ImageLimits,
+    ) -> Result<ImageResponse, ScrapeError> {
+        self.fetch_file(url, limits, is_media_content_type, "an image or video")
+            .await
+    }
+
+    async fn fetch_file(
+        &self,
+        url: &Url,
+        limits: &ImageLimits,
+        accepts: fn(Option<&str>) -> bool,
+        expected: &str,
     ) -> Result<ImageResponse, ScrapeError> {
         self.throttle(limits.min_interval).await;
         let mut response = self
@@ -288,9 +315,9 @@ impl HttpClient {
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
             .map(str::to_owned);
-        if !is_image_content_type(content_type.as_deref()) {
+        if !accepts(content_type.as_deref()) {
             return Err(ScrapeError::InvalidImage(format!(
-                "the server sent {} instead of an image",
+                "the server sent {} instead of {expected}",
                 content_type.as_deref().unwrap_or("unknown data")
             )));
         }
@@ -317,7 +344,7 @@ impl HttpClient {
 
 #[cfg(test)]
 mod image_type_tests {
-    use super::is_image_content_type as ok;
+    use super::{is_image_content_type as ok, is_media_content_type as media};
 
     #[test]
     fn accepts_images_and_generic_binary_but_not_pages() {
@@ -329,6 +356,14 @@ mod image_type_tests {
         assert!(!ok(Some("application/json")));
         assert!(!ok(Some("image/svg+xml")));
         assert!(!ok(Some("")));
+    }
+
+    #[test]
+    fn media_also_accepts_video() {
+        assert!(media(Some("video/mp4")));
+        assert!(media(Some("image/avif")));
+        assert!(!ok(Some("video/webm")));
+        assert!(!media(Some("text/html")));
     }
 }
 

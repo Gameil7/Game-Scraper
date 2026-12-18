@@ -77,6 +77,8 @@ fn reply_for(path: &str, port: u16) -> Reply {
         "/a.png" => image("image/png", samples::png()),
         "/b.jpg" => image("image/jpeg", samples::jpeg()),
         "/c.gif" => image("image/gif", samples::gif()),
+        "/e.avif" => image("image/avif", samples::avif()),
+        "/v.mp4" => image("video/mp4", samples::mp4()),
         "/d.webp" => image("image/webp", samples::webp()),
         "/octet.png" => image("application/octet-stream", samples::png()),
         "/program.bin" => image("application/octet-stream", {

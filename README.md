@@ -146,7 +146,7 @@ names are left as written so typos are easy to spot.
 | `{price}` `{rating}` `{review_count}` | As shown by the store |
 | `{genres}` `{tags}` `{languages}` `{platforms}` | Comma-separated lists |
 | `{description}` | Short description |
-| `{dev_notes}` | Notes provided by developer. |
+| `{about}` | Steam only: the full "About the game" text without HTML. Each image, GIF or video is replaced by a `[dev_img_N]` line and saved as `Screenshots/dev_img_N.<ext>` |
 | `{screenshots}` `{screenshots_downloaded}` `{screenshot_failures}` | Saved files, count, failures |
 | `{date_scraped}` `{scrape_status}` | UTC time and how the run ended (including cover/screenshot warnings) |
 

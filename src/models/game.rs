@@ -48,7 +48,6 @@ pub struct GameInfo {
     /// Price as the store displays it, including currency.
     pub price: Option<String>,
     pub short_description: Option<String>,
-    pub dev_notes: Option<String>,
     pub genres: Vec<String>,
     pub tags: Vec<String>,
     pub supported_languages: Vec<String>,
@@ -69,6 +68,10 @@ pub struct GameInfo {
     pub version: Option<String>,
     /// Cover image (store capsule or header art), when the store has one.
     pub cover_url: Option<Url>,
+    /// Long description as plain text, with `[dev_img_N]` placeholders for media.
+    pub about: Option<String>,
+    /// Media referenced by the placeholders in `about`, in order (number = position + 1).
+    pub about_media: Vec<Url>,
 }
 
 impl GameInfo {
@@ -83,7 +86,6 @@ impl GameInfo {
             release_date: None,
             price: None,
             short_description: None,
-            dev_notes: None,
             genres: Vec::new(),
             tags: Vec::new(),
             supported_languages: Vec::new(),
@@ -97,6 +99,8 @@ impl GameInfo {
             developer_links: Vec::new(),
             version: None,
             cover_url: None,
+            about: None,
+            about_media: Vec::new(),
         }
     }
 
